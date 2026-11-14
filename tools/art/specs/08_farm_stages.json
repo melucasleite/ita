@@ -1,0 +1,32 @@
+{
+  "out": "assets/farm_stages",
+  "defaults": {
+    "prompt_style": "rd_pro__edit",
+    "width": 256,
+    "height": 256,
+    "num_images": 1,
+    "input_image": "App/Resources/Assets.xcassets/farm_background.imageset/farm_background.png"
+  },
+  "jobs": [
+    {
+      "name": "farm_s1",
+      "prompt": "make the farm bloom: add colourful flowers along the fence and beside the dirt path, flower bushes by the barn, pink blossoms in the trees and a few butterflies. keep the barn, fence, path, hills, sky and layout exactly the same",
+      "seed": 5301
+    },
+    {
+      "name": "farm_s2",
+      "prompt": "upgrade the farm: turn the small wooden barn into a bigger charming two-storey farmhouse with a red roof, a chimney, flower boxes under the windows and a lantern by the door. pave the dirt path with cobblestones and add colourful flowers along the fence. keep the fence, trees, hills, sky and layout the same",
+      "seed": 5302
+    },
+    {
+      "name": "farm_s3",
+      "prompt": "make the farm grand: turn the small wooden barn into a large elegant manor house with a tower, red roofs with golden trim, banners and warm lit windows. cover the hills with golden wheat fields. pave the path with cobblestones lined with lanterns and flowers. keep the fence, trees, sky and layout the same",
+      "seed": 5303
+    },
+    {
+      "name": "farm_s4",
+      "prompt": "make the farm legendary and magical: turn the small wooden barn into a fairytale palace with towers and shining golden roofs. add a rainbow across the sky, golden sparkling wheat fields on the hills, a white marble path lined with glowing lanterns and roses, and golden tips on the fence posts. keep the fence, trees and layout the same",
+      "seed": 5304
+    }
+  ]
+}

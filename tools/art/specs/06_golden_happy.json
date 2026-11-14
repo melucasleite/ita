@@ -1,0 +1,18 @@
+{
+  "out": "assets/stages",
+  "defaults": {
+    "prompt_style": "rd_pro__edit",
+    "width": 64,
+    "height": 64,
+    "num_images": 2,
+    "remove_bg": true
+  },
+  "jobs": [
+    {
+      "name": "s4_happy_long",
+      "prompt": "turn her into a radiant golden goddess of the harvest: change her orange gown into a long shimmering golden ball gown with white lace and sparkles. turn her hat into a shining golden hat with a jewelled band and a glowing gold star on top instead of the wheat and leaves. make the tips of her long hair bright pink. add a diamond necklace and long white gloves. keep her face, her long voluminous hair, the golden watering can and her pose exactly the same",
+      "input_image": "assets/work/s3_happy_flat.png",
+      "seed": 5105
+    }
+  ]
+}

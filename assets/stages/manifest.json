@@ -1,0 +1,708 @@
+{
+  "s1_stand": {
+    "files": [
+      "s1_stand_1.png",
+      "s1_stand_2.png"
+    ],
+    "request": {
+      "prompt_style": "rd_pro__edit",
+      "width": 64,
+      "height": 64,
+      "num_images": 2,
+      "remove_bg": true,
+      "prompt": "replace the green sprout on top of her straw hat with a pink flower and put a ring of small pink and white flowers around the hat band. change her dress to a pretty pink dress with a white lace collar and small flowers on the skirt. give her rosy cheeks. keep her face, hair, boots, watering can and pose exactly the same",
+      "input_image": "assets/work/mika_base_flat.png",
+      "seed": 5101
+    },
+    "model": "rd_pro",
+    "cost": 0.36
+  },
+  "s1_happy": {
+    "files": [
+      "s1_happy_1.png",
+      "s1_happy_2.png"
+    ],
+    "request": {
+      "prompt_style": "rd_pro__edit",
+      "width": 64,
+      "height": 64,
+      "num_images": 2,
+      "remove_bg": true,
+      "prompt": "replace the green sprout on top of her straw hat with a pink flower and put a ring of small pink and white flowers around the hat band. change her dress to a pretty pink dress with a white lace collar and small flowers on the skirt. give her rosy cheeks. keep her face, hair, boots, watering can and pose exactly the same",
+      "input_image": "assets/work/mika_happy_flat.png",
+      "seed": 5101
+    },
+    "model": "rd_pro",
+    "cost": 0.36
+  },
+  "s2_stand": {
+    "files": [
+      "s2_stand_1.png",
+      "s2_stand_2.png"
+    ],
+    "request": {
+      "prompt_style": "rd_pro__edit",
+      "width": 64,
+      "height": 64,
+      "num_images": 2,
+      "remove_bg": true,
+      "prompt": "make her more glamorous: replace the green sprout on top of her straw hat with a sunflower and tie a red ribbon around the hat. make her hair longer, wavy and glossy, keeping the dark colour with pink tips. change her dress to a stylish red gingham dress with puffed sleeves and a white frilled apron. add small gold earrings. keep her face, boots, watering can and pose exactly the same",
+      "input_image": "assets/work/mika_base_flat.png",
+      "seed": 5102
+    },
+    "model": "rd_pro",
+    "cost": 0.36
+  },
+  "s2_happy": {
+    "files": [
+      "s2_happy_1.png",
+      "s2_happy_2.png"
+    ],
+    "request": {
+      "prompt_style": "rd_pro__edit",
+      "width": 64,
+      "height": 64,
+      "num_images": 2,
+      "remove_bg": true,
+      "prompt": "make her more glamorous: replace the green sprout on top of her straw hat with a sunflower and tie a red ribbon around the hat. make her hair longer, wavy and glossy, keeping the dark colour with pink tips. change her dress to a stylish red gingham dress with puffed sleeves and a white frilled apron. add small gold earrings. keep her face, boots, watering can and pose exactly the same",
+      "input_image": "assets/work/mika_happy_flat.png",
+      "seed": 5102
+    },
+    "model": "rd_pro",
+    "cost": 0.36
+  },
+  "s3_stand": {
+    "files": [
+      "s3_stand_1.png",
+      "s3_stand_2.png"
+    ],
+    "request": {
+      "prompt_style": "rd_pro__edit",
+      "width": 64,
+      "height": 64,
+      "num_images": 2,
+      "remove_bg": true,
+      "prompt": "make her an elegant harvest queen: replace the sprout on her hat with golden wheat ears and autumn leaves and give the hat a gold band. make her hair very long, voluminous and wavy, keeping the dark colour with pink tips. change her dress to a long flowing ball gown in deep orange and burgundy with gold trim. add a gold necklace and gold earrings. make the watering can golden. keep her face and pose exactly the same",
+      "input_image": "assets/work/mika_base_flat.png",
+      "seed": 5103
+    },
+    "model": "rd_pro",
+    "cost": 0.36
+  },
+  "s3_happy": {
+    "files": [
+      "s3_happy_1.png",
+      "s3_happy_2.png"
+    ],
+    "request": {
+      "prompt_style": "rd_pro__edit",
+      "width": 64,
+      "height": 64,
+      "num_images": 2,
+      "remove_bg": true,
+      "prompt": "make her an elegant harvest queen: replace the sprout on her hat with golden wheat ears and autumn leaves and give the hat a gold band. make her hair very long, voluminous and wavy, keeping the dark colour with pink tips. change her dress to a long flowing ball gown in deep orange and burgundy with gold trim. add a gold necklace and gold earrings. make the watering can golden. keep her face and pose exactly the same",
+      "input_image": "assets/work/mika_happy_flat.png",
+      "seed": 5103
+    },
+    "model": "rd_pro",
+    "cost": 0.36
+  },
+  "s4_stand": {
+    "files": [
+      "s4_stand_1.png",
+      "s4_stand_2.png"
+    ],
+    "request": {
+      "prompt_style": "rd_pro__edit",
+      "width": 64,
+      "height": 64,
+      "num_images": 2,
+      "remove_bg": true,
+      "prompt": "make her a radiant golden goddess of the harvest: turn her straw hat into a shining golden hat with a jewelled band and a glowing gold star on top instead of the sprout. make her hair very long, flowing and shiny, keeping the dark colour with bright pink tips. change her dress to a shimmering golden ball gown with white lace and sparkles. add a diamond necklace, gold earrings and long white gloves. make the watering can golden. keep her face and pose exactly the same",
+      "input_image": "assets/work/mika_base_flat.png",
+      "seed": 5104
+    },
+    "model": "rd_pro",
+    "cost": 0.36
+  },
+  "s4_happy": {
+    "files": [
+      "s4_happy_1.png",
+      "s4_happy_2.png"
+    ],
+    "request": {
+      "prompt_style": "rd_pro__edit",
+      "width": 64,
+      "height": 64,
+      "num_images": 2,
+      "remove_bg": true,
+      "prompt": "make her a radiant golden goddess of the harvest: turn her straw hat into a shining golden hat with a jewelled band and a glowing gold star on top instead of the sprout. make her hair very long, flowing and shiny, keeping the dark colour with bright pink tips. change her dress to a shimmering golden ball gown with white lace and sparkles. add a diamond necklace, gold earrings and long white gloves. make the watering can golden. keep her face and pose exactly the same",
+      "input_image": "assets/work/mika_happy_flat.png",
+      "seed": 5104
+    },
+    "model": "rd_pro",
+    "cost": 0.36
+  },
+  "s4_happy_long": {
+    "files": [
+      "s4_happy_long_1.png",
+      "s4_happy_long_2.png"
+    ],
+    "request": {
+      "prompt_style": "rd_pro__edit",
+      "width": 64,
+      "height": 64,
+      "num_images": 2,
+      "remove_bg": true,
+      "prompt": "turn her into a radiant golden goddess of the harvest: change her orange gown into a long shimmering golden ball gown with white lace and sparkles. turn her hat into a shining golden hat with a jewelled band and a glowing gold star on top instead of the wheat and leaves. make the tips of her long hair bright pink. add a diamond necklace and long white gloves. keep her face, her long voluminous hair, the golden watering can and her pose exactly the same",
+      "input_image": "assets/work/s3_happy_flat.png",
+      "seed": 5105
+    },
+    "model": "rd_pro",
+    "cost": 0.36
+  },
+  "s1_dress_sun_stand": {
+    "files": [
+      "s1_dress_sun_stand.png"
+    ],
+    "request": {
+      "prompt_style": "rd_pro__edit",
+      "width": 64,
+      "height": 64,
+      "num_images": 1,
+      "remove_bg": true,
+      "prompt": "change her dress to a bright sunny yellow sundress with a white collar. keep her face, hair, flowered straw hat, boots, watering can and pose exactly the same",
+      "input_image": "assets/work/s1_stand_flat.png",
+      "seed": 5201
+    },
+    "model": "rd_pro",
+    "cost": 0.18
+  },
+  "s1_dress_sun_happy": {
+    "files": [
+      "s1_dress_sun_happy.png"
+    ],
+    "request": {
+      "prompt_style": "rd_pro__edit",
+      "width": 64,
+      "height": 64,
+      "num_images": 1,
+      "remove_bg": true,
+      "prompt": "change her dress to a bright sunny yellow sundress with a white collar. keep her face, hair, flowered straw hat, boots, watering can and pose exactly the same",
+      "input_image": "assets/work/s1_happy_flat.png",
+      "seed": 5201
+    },
+    "model": "rd_pro",
+    "cost": 0.18
+  },
+  "s1_overalls_stand": {
+    "files": [
+      "s1_overalls_stand.png"
+    ],
+    "request": {
+      "prompt_style": "rd_pro__edit",
+      "width": 64,
+      "height": 64,
+      "num_images": 1,
+      "remove_bg": true,
+      "prompt": "change her dress to blue denim farm overalls over a white t-shirt. keep her face, hair, flowered straw hat, boots, watering can and pose exactly the same",
+      "input_image": "assets/work/s1_stand_flat.png",
+      "seed": 5201
+    },
+    "model": "rd_pro",
+    "cost": 0.18
+  },
+  "s1_overalls_happy": {
+    "files": [
+      "s1_overalls_happy.png"
+    ],
+    "request": {
+      "prompt_style": "rd_pro__edit",
+      "width": 64,
+      "height": 64,
+      "num_images": 1,
+      "remove_bg": true,
+      "prompt": "change her dress to blue denim farm overalls over a white t-shirt. keep her face, hair, flowered straw hat, boots, watering can and pose exactly the same",
+      "input_image": "assets/work/s1_happy_flat.png",
+      "seed": 5201
+    },
+    "model": "rd_pro",
+    "cost": 0.18
+  },
+  "s1_dress_harvest_stand": {
+    "files": [
+      "s1_dress_harvest_stand.png"
+    ],
+    "request": {
+      "prompt_style": "rd_pro__edit",
+      "width": 64,
+      "height": 64,
+      "num_images": 1,
+      "remove_bg": true,
+      "prompt": "change her dress to an autumn orange dress with a small brown apron. keep her face, hair, flowered straw hat, boots, watering can and pose exactly the same",
+      "input_image": "assets/work/s1_stand_flat.png",
+      "seed": 5201
+    },
+    "model": "rd_pro",
+    "cost": 0.18
+  },
+  "s1_dress_harvest_happy": {
+    "files": [
+      "s1_dress_harvest_happy.png"
+    ],
+    "request": {
+      "prompt_style": "rd_pro__edit",
+      "width": 64,
+      "height": 64,
+      "num_images": 1,
+      "remove_bg": true,
+      "prompt": "change her dress to an autumn orange dress with a small brown apron. keep her face, hair, flowered straw hat, boots, watering can and pose exactly the same",
+      "input_image": "assets/work/s1_happy_flat.png",
+      "seed": 5201
+    },
+    "model": "rd_pro",
+    "cost": 0.18
+  },
+  "s1_dress_festival_stand": {
+    "files": [
+      "s1_dress_festival_stand.png"
+    ],
+    "request": {
+      "prompt_style": "rd_pro__edit",
+      "width": 64,
+      "height": 64,
+      "num_images": 1,
+      "remove_bg": true,
+      "prompt": "change her dress to a pink and white festival dress with a red ribbon at the waist. keep her face, hair, flowered straw hat, boots, watering can and pose exactly the same",
+      "input_image": "assets/work/s1_stand_flat.png",
+      "seed": 5201
+    },
+    "model": "rd_pro",
+    "cost": 0.18
+  },
+  "s1_dress_festival_happy": {
+    "files": [
+      "s1_dress_festival_happy.png"
+    ],
+    "request": {
+      "prompt_style": "rd_pro__edit",
+      "width": 64,
+      "height": 64,
+      "num_images": 1,
+      "remove_bg": true,
+      "prompt": "change her dress to a pink and white festival dress with a red ribbon at the waist. keep her face, hair, flowered straw hat, boots, watering can and pose exactly the same",
+      "input_image": "assets/work/s1_happy_flat.png",
+      "seed": 5201
+    },
+    "model": "rd_pro",
+    "cost": 0.18
+  },
+  "s2_dress_sun_stand": {
+    "files": [
+      "s2_dress_sun_stand.png"
+    ],
+    "request": {
+      "prompt_style": "rd_pro__edit",
+      "width": 64,
+      "height": 64,
+      "num_images": 1,
+      "remove_bg": true,
+      "prompt": "change her dress to a bright sunny yellow sundress with a white collar. keep her face, long wavy hair, earrings, straw hat with the sunflower and red ribbon, boots, watering can and pose exactly the same",
+      "input_image": "assets/work/s2_stand_flat.png",
+      "seed": 5202
+    },
+    "model": "rd_pro",
+    "cost": 0.18
+  },
+  "s2_dress_sun_happy": {
+    "files": [
+      "s2_dress_sun_happy.png"
+    ],
+    "request": {
+      "prompt_style": "rd_pro__edit",
+      "width": 64,
+      "height": 64,
+      "num_images": 1,
+      "remove_bg": true,
+      "prompt": "change her dress to a bright sunny yellow sundress with a white collar. keep her face, long wavy hair, earrings, straw hat with the sunflower and red ribbon, boots, watering can and pose exactly the same",
+      "input_image": "assets/work/s2_happy_flat.png",
+      "seed": 5202
+    },
+    "model": "rd_pro",
+    "cost": 0.18
+  },
+  "s2_overalls_stand": {
+    "files": [
+      "s2_overalls_stand.png"
+    ],
+    "request": {
+      "prompt_style": "rd_pro__edit",
+      "width": 64,
+      "height": 64,
+      "num_images": 1,
+      "remove_bg": true,
+      "prompt": "change her dress to blue denim farm overalls over a white t-shirt. keep her face, long wavy hair, earrings, straw hat with the sunflower and red ribbon, boots, watering can and pose exactly the same",
+      "input_image": "assets/work/s2_stand_flat.png",
+      "seed": 5202
+    },
+    "model": "rd_pro",
+    "cost": 0.18
+  },
+  "s2_overalls_happy": {
+    "files": [
+      "s2_overalls_happy.png"
+    ],
+    "request": {
+      "prompt_style": "rd_pro__edit",
+      "width": 64,
+      "height": 64,
+      "num_images": 1,
+      "remove_bg": true,
+      "prompt": "change her dress to blue denim farm overalls over a white t-shirt. keep her face, long wavy hair, earrings, straw hat with the sunflower and red ribbon, boots, watering can and pose exactly the same",
+      "input_image": "assets/work/s2_happy_flat.png",
+      "seed": 5202
+    },
+    "model": "rd_pro",
+    "cost": 0.18
+  },
+  "s2_dress_harvest_stand": {
+    "files": [
+      "s2_dress_harvest_stand.png"
+    ],
+    "request": {
+      "prompt_style": "rd_pro__edit",
+      "width": 64,
+      "height": 64,
+      "num_images": 1,
+      "remove_bg": true,
+      "prompt": "change her dress to an autumn orange dress with a small brown apron. keep her face, long wavy hair, earrings, straw hat with the sunflower and red ribbon, boots, watering can and pose exactly the same",
+      "input_image": "assets/work/s2_stand_flat.png",
+      "seed": 5202
+    },
+    "model": "rd_pro",
+    "cost": 0.18
+  },
+  "s2_dress_harvest_happy": {
+    "files": [
+      "s2_dress_harvest_happy.png"
+    ],
+    "request": {
+      "prompt_style": "rd_pro__edit",
+      "width": 64,
+      "height": 64,
+      "num_images": 1,
+      "remove_bg": true,
+      "prompt": "change her dress to an autumn orange dress with a small brown apron. keep her face, long wavy hair, earrings, straw hat with the sunflower and red ribbon, boots, watering can and pose exactly the same",
+      "input_image": "assets/work/s2_happy_flat.png",
+      "seed": 5202
+    },
+    "model": "rd_pro",
+    "cost": 0.18
+  },
+  "s2_dress_festival_stand": {
+    "files": [
+      "s2_dress_festival_stand.png"
+    ],
+    "request": {
+      "prompt_style": "rd_pro__edit",
+      "width": 64,
+      "height": 64,
+      "num_images": 1,
+      "remove_bg": true,
+      "prompt": "change her dress to a pink and white festival dress with a red ribbon at the waist. keep her face, long wavy hair, earrings, straw hat with the sunflower and red ribbon, boots, watering can and pose exactly the same",
+      "input_image": "assets/work/s2_stand_flat.png",
+      "seed": 5202
+    },
+    "model": "rd_pro",
+    "cost": 0.18
+  },
+  "s2_dress_festival_happy": {
+    "files": [
+      "s2_dress_festival_happy.png"
+    ],
+    "request": {
+      "prompt_style": "rd_pro__edit",
+      "width": 64,
+      "height": 64,
+      "num_images": 1,
+      "remove_bg": true,
+      "prompt": "change her dress to a pink and white festival dress with a red ribbon at the waist. keep her face, long wavy hair, earrings, straw hat with the sunflower and red ribbon, boots, watering can and pose exactly the same",
+      "input_image": "assets/work/s2_happy_flat.png",
+      "seed": 5202
+    },
+    "model": "rd_pro",
+    "cost": 0.18
+  },
+  "s3_dress_sun_stand": {
+    "files": [
+      "s3_dress_sun_stand.png"
+    ],
+    "request": {
+      "prompt_style": "rd_pro__edit",
+      "width": 64,
+      "height": 64,
+      "num_images": 1,
+      "remove_bg": true,
+      "prompt": "change her dress to a bright sunny yellow sundress with a white collar. keep her face, long voluminous hair, necklace, earrings, hat with the wheat and leaves, golden watering can and pose exactly the same",
+      "input_image": "assets/work/s3_stand_flat.png",
+      "seed": 5203
+    },
+    "model": "rd_pro",
+    "cost": 0.18
+  },
+  "s3_dress_sun_happy": {
+    "files": [
+      "s3_dress_sun_happy.png"
+    ],
+    "request": {
+      "prompt_style": "rd_pro__edit",
+      "width": 64,
+      "height": 64,
+      "num_images": 1,
+      "remove_bg": true,
+      "prompt": "change her dress to a bright sunny yellow sundress with a white collar. keep her face, long voluminous hair, necklace, earrings, hat with the wheat and leaves, golden watering can and pose exactly the same",
+      "input_image": "assets/work/s3_happy_flat.png",
+      "seed": 5203
+    },
+    "model": "rd_pro",
+    "cost": 0.18
+  },
+  "s3_overalls_stand": {
+    "files": [
+      "s3_overalls_stand.png"
+    ],
+    "request": {
+      "prompt_style": "rd_pro__edit",
+      "width": 64,
+      "height": 64,
+      "num_images": 1,
+      "remove_bg": true,
+      "prompt": "change her dress to blue denim farm overalls over a white t-shirt. keep her face, long voluminous hair, necklace, earrings, hat with the wheat and leaves, golden watering can and pose exactly the same",
+      "input_image": "assets/work/s3_stand_flat.png",
+      "seed": 5203
+    },
+    "model": "rd_pro",
+    "cost": 0.18
+  },
+  "s3_overalls_happy": {
+    "files": [
+      "s3_overalls_happy.png"
+    ],
+    "request": {
+      "prompt_style": "rd_pro__edit",
+      "width": 64,
+      "height": 64,
+      "num_images": 1,
+      "remove_bg": true,
+      "prompt": "change her dress to blue denim farm overalls over a white t-shirt. keep her face, long voluminous hair, necklace, earrings, hat with the wheat and leaves, golden watering can and pose exactly the same",
+      "input_image": "assets/work/s3_happy_flat.png",
+      "seed": 5203
+    },
+    "model": "rd_pro",
+    "cost": 0.18
+  },
+  "s3_dress_harvest_stand": {
+    "files": [
+      "s3_dress_harvest_stand.png"
+    ],
+    "request": {
+      "prompt_style": "rd_pro__edit",
+      "width": 64,
+      "height": 64,
+      "num_images": 1,
+      "remove_bg": true,
+      "prompt": "change her dress to an autumn orange dress with a small brown apron. keep her face, long voluminous hair, necklace, earrings, hat with the wheat and leaves, golden watering can and pose exactly the same",
+      "input_image": "assets/work/s3_stand_flat.png",
+      "seed": 5203
+    },
+    "model": "rd_pro",
+    "cost": 0.18
+  },
+  "s3_dress_harvest_happy": {
+    "files": [
+      "s3_dress_harvest_happy.png"
+    ],
+    "request": {
+      "prompt_style": "rd_pro__edit",
+      "width": 64,
+      "height": 64,
+      "num_images": 1,
+      "remove_bg": true,
+      "prompt": "change her dress to an autumn orange dress with a small brown apron. keep her face, long voluminous hair, necklace, earrings, hat with the wheat and leaves, golden watering can and pose exactly the same",
+      "input_image": "assets/work/s3_happy_flat.png",
+      "seed": 5203
+    },
+    "model": "rd_pro",
+    "cost": 0.18
+  },
+  "s3_dress_festival_stand": {
+    "files": [
+      "s3_dress_festival_stand.png"
+    ],
+    "request": {
+      "prompt_style": "rd_pro__edit",
+      "width": 64,
+      "height": 64,
+      "num_images": 1,
+      "remove_bg": true,
+      "prompt": "change her dress to a pink and white festival dress with a red ribbon at the waist. keep her face, long voluminous hair, necklace, earrings, hat with the wheat and leaves, golden watering can and pose exactly the same",
+      "input_image": "assets/work/s3_stand_flat.png",
+      "seed": 5203
+    },
+    "model": "rd_pro",
+    "cost": 0.18
+  },
+  "s3_dress_festival_happy": {
+    "files": [
+      "s3_dress_festival_happy.png"
+    ],
+    "request": {
+      "prompt_style": "rd_pro__edit",
+      "width": 64,
+      "height": 64,
+      "num_images": 1,
+      "remove_bg": true,
+      "prompt": "change her dress to a pink and white festival dress with a red ribbon at the waist. keep her face, long voluminous hair, necklace, earrings, hat with the wheat and leaves, golden watering can and pose exactly the same",
+      "input_image": "assets/work/s3_happy_flat.png",
+      "seed": 5203
+    },
+    "model": "rd_pro",
+    "cost": 0.18
+  },
+  "s4_dress_sun_stand": {
+    "files": [
+      "s4_dress_sun_stand.png"
+    ],
+    "request": {
+      "prompt_style": "rd_pro__edit",
+      "width": 64,
+      "height": 64,
+      "num_images": 1,
+      "remove_bg": true,
+      "prompt": "change her dress to a bright sunny yellow sundress with a white collar. keep her face, long flowing hair with pink tips, necklace, white gloves, golden hat with the star, golden watering can and pose exactly the same",
+      "input_image": "assets/work/s4_stand_flat.png",
+      "seed": 5204
+    },
+    "model": "rd_pro__edit",
+    "cost": 0.18
+  },
+  "s4_dress_sun_happy": {
+    "files": [
+      "s4_dress_sun_happy.png"
+    ],
+    "request": {
+      "prompt_style": "rd_pro__edit",
+      "width": 64,
+      "height": 64,
+      "num_images": 1,
+      "remove_bg": true,
+      "prompt": "change her dress to a bright sunny yellow sundress with a white collar. keep her face, long flowing hair with pink tips, necklace, white gloves, golden hat with the star, golden watering can and pose exactly the same",
+      "input_image": "assets/work/s4_happy_flat.png",
+      "seed": 5204
+    },
+    "model": "rd_pro__edit",
+    "cost": 0.18
+  },
+  "s4_overalls_stand": {
+    "files": [
+      "s4_overalls_stand.png"
+    ],
+    "request": {
+      "prompt_style": "rd_pro__edit",
+      "width": 64,
+      "height": 64,
+      "num_images": 1,
+      "remove_bg": true,
+      "prompt": "change her dress to blue denim farm overalls over a white t-shirt. keep her face, long flowing hair with pink tips, necklace, white gloves, golden hat with the star, golden watering can and pose exactly the same",
+      "input_image": "assets/work/s4_stand_flat.png",
+      "seed": 5204
+    },
+    "model": "rd_pro__edit",
+    "cost": 0.18
+  },
+  "s4_overalls_happy": {
+    "files": [
+      "s4_overalls_happy.png"
+    ],
+    "request": {
+      "prompt_style": "rd_pro__edit",
+      "width": 64,
+      "height": 64,
+      "num_images": 1,
+      "remove_bg": true,
+      "prompt": "change her dress to blue denim farm overalls over a white t-shirt. keep her face, long flowing hair with pink tips, necklace, white gloves, golden hat with the star, golden watering can and pose exactly the same",
+      "input_image": "assets/work/s4_happy_flat.png",
+      "seed": 5204
+    },
+    "model": "rd_pro__edit",
+    "cost": 0.18
+  },
+  "s4_dress_harvest_stand": {
+    "files": [
+      "s4_dress_harvest_stand.png"
+    ],
+    "request": {
+      "prompt_style": "rd_pro__edit",
+      "width": 64,
+      "height": 64,
+      "num_images": 1,
+      "remove_bg": true,
+      "prompt": "change her dress to an autumn orange dress with a small brown apron. keep her face, long flowing hair with pink tips, necklace, white gloves, golden hat with the star, golden watering can and pose exactly the same",
+      "input_image": "assets/work/s4_stand_flat.png",
+      "seed": 5204
+    },
+    "model": "rd_pro__edit",
+    "cost": 0.18
+  },
+  "s4_dress_harvest_happy": {
+    "files": [
+      "s4_dress_harvest_happy.png"
+    ],
+    "request": {
+      "prompt_style": "rd_pro__edit",
+      "width": 64,
+      "height": 64,
+      "num_images": 1,
+      "remove_bg": true,
+      "prompt": "change her dress to an autumn orange dress with a small brown apron. keep her face, long flowing hair with pink tips, necklace, white gloves, golden hat with the star, golden watering can and pose exactly the same",
+      "input_image": "assets/work/s4_happy_flat.png",
+      "seed": 5204
+    },
+    "model": "rd_pro__edit",
+    "cost": 0.18
+  },
+  "s4_dress_festival_stand": {
+    "files": [
+      "s4_dress_festival_stand.png"
+    ],
+    "request": {
+      "prompt_style": "rd_pro__edit",
+      "width": 64,
+      "height": 64,
+      "num_images": 1,
+      "remove_bg": true,
+      "prompt": "change her dress to a pink and white festival dress with a red ribbon at the waist. keep her face, long flowing hair with pink tips, necklace, white gloves, golden hat with the star, golden watering can and pose exactly the same",
+      "input_image": "assets/work/s4_stand_flat.png",
+      "seed": 5204
+    },
+    "model": "rd_pro__edit",
+    "cost": 0.18
+  },
+  "s4_dress_festival_happy": {
+    "files": [
+      "s4_dress_festival_happy.png"
+    ],
+    "request": {
+      "prompt_style": "rd_pro__edit",
+      "width": 64,
+      "height": 64,
+      "num_images": 1,
+      "remove_bg": true,
+      "prompt": "change her dress to a pink and white festival dress with a red ribbon at the waist. keep her face, long flowing hair with pink tips, necklace, white gloves, golden hat with the star, golden watering can and pose exactly the same",
+      "input_image": "assets/work/s4_happy_flat.png",
+      "seed": 5204
+    },
+    "model": "rd_pro__edit",
+    "cost": 0.18
+  }
+}

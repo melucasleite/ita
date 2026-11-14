@@ -1,0 +1,118 @@
+name: Mikaelagochi
+options:
+  bundleIdPrefix: us.lucasleite
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+configFiles:
+  Debug: App/Config/Secrets.xcconfig
+  Release: App/Config/Secrets.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+packages:
+  Supabase:
+    url: https://github.com/supabase/supabase-swift
+    exactVersion: 2.55.6
+  GameCore:
+    path: GameCore
+targets:
+  Mikaelagochi:
+    type: application
+    platform: iOS
+    sources:
+      - App/Sources
+      - App/Resources
+      - Shared
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Ita
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        SupabaseURL: $(SUPABASE_URL)
+        SupabaseKey: $(SUPABASE_KEY)
+        UILaunchScreen:
+          UIColorName: ""
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UIAppFonts:
+          - Jersey15-Regular.ttf
+          - PixelifySans-Bold.ttf
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        ITSAppUsesNonExemptEncryption: false
+        NSCameraUsageDescription: Take a photo of a finished chore to show it off.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: us.lucasleite.mikaelagochi
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    entitlements:
+      path: App/Mikaelagochi.entitlements
+      properties:
+        aps-environment: development
+        com.apple.security.application-groups:
+          - group.us.lucasleite.mikaelagochi
+    dependencies:
+      - package: Supabase
+      - package: GameCore
+      - target: MikaWidget
+  MikaWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Widget
+      - Shared
+      - App/Resources/Assets.xcassets
+      - App/Resources/Fonts
+    info:
+      path: Widget/Info.plist
+      properties:
+        CFBundleDisplayName: Ita
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UIAppFonts:
+          - Jersey15-Regular.ttf
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: Widget/MikaWidget.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.us.lucasleite.mikaelagochi
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: us.lucasleite.mikaelagochi.widget
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: true
+        ASSETCATALOG_COMPILER_APPICON_NAME: ""
+    dependencies:
+      - package: GameCore
+  MikaelagochiUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - UITests
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: us.lucasleite.mikaelagochi.uitests
+        GENERATE_INFOPLIST_FILE: true
+    dependencies:
+      - target: Mikaelagochi
+schemes:
+  Mikaelagochi:
+    build:
+      targets:
+        Mikaelagochi: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - MikaelagochiUITests
+    archive:
+      config: Release

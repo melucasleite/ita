@@ -1,0 +1,24 @@
+{
+  "out": "assets/candidates",
+  "jobs": [
+    {
+      "name": "pet_sprout",
+      "prompt_style": "rd_pro__default",
+      "prompt": "cute chibi farm girl mascot, full body, standing facing the viewer, big sparkly eyes, rosy cheeks, gentle smile, simple cream sundress, tiny green leaf sprout on top of her head, small boots, 16-bit farming game character sprite, warm colors, clean dark outline",
+      "width": 64,
+      "height": 64,
+      "num_images": 4,
+      "remove_bg": true,
+      "seed": 4101
+    },
+    {
+      "name": "farm_background",
+      "prompt_style": "rd_plus__environment",
+      "prompt": "cozy little farm seen from the front, small wooden cottage with red roof on the left, wooden fence, green grass yard in the foreground with open empty space in the middle, small tilled garden patch on the right, rolling hills and blue sky with fluffy clouds behind, 16-bit farming game scene, warm sunny colors",
+      "width": 256,
+      "height": 256,
+      "num_images": 2,
+      "seed": 4102
+    }
+  ]
+}

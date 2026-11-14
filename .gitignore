@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+.DS_Store
+build/
+DerivedData/
+*.xcodeproj
+xcuserdata/
+.build/
+.swiftpm/
+App/Config/Secrets.xcconfig
+node_modules/

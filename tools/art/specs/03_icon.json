@@ -1,0 +1,15 @@
+{
+  "out": "assets/candidates/icon",
+  "jobs": [
+    {
+      "name": "icon",
+      "prompt_style": "rd_pro__default",
+      "prompt": "square mobile game app icon, close-up portrait of the same cute chibi farm girl smiling warmly at the viewer, long dark hair with pink balayage tips, big brown eyes, rosy cheeks, straw hat with a tiny green leaf sprout on top, one small pink heart floating beside her, simple bright sky blue background with a soft green hill at the bottom, centered, bold clean pixel art, no text",
+      "reference_images": ["assets/work/mika_base_flat.png"],
+      "width": 128,
+      "height": 128,
+      "num_images": 3,
+      "seed": 4301
+    }
+  ]
+}

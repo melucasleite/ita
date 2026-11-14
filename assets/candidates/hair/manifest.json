@@ -1,0 +1,44 @@
+{
+  "edit": {
+    "files": [
+      "edit_1.png",
+      "edit_2.png",
+      "edit_3.png",
+      "edit_4.png"
+    ],
+    "request": {
+      "prompt_style": "rd_pro__edit",
+      "prompt": "change her hair to long dark brown almost black hair with soft pink balayage on the lower half and tips, and give her brown eyes. keep the straw hat, sprout, cream sundress, boots, watering can and pose exactly the same",
+      "input_image": "assets/work/base4_flat.png",
+      "width": 64,
+      "height": 64,
+      "num_images": 4,
+      "remove_bg": true,
+      "seed": 4201
+    },
+    "model": "rd_pro",
+    "cost": 0.72
+  },
+  "reference": {
+    "files": [
+      "reference_1.png",
+      "reference_2.png",
+      "reference_3.png",
+      "reference_4.png"
+    ],
+    "request": {
+      "prompt_style": "rd_pro__default",
+      "prompt": "the same cute chibi farm girl with long dark brown almost black hair with pink balayage tips, brown eyes, straw hat with a tiny green leaf sprout on top, cream sundress, brown boots, holding a small watering can, full body, standing facing the viewer, 16-bit farming game character sprite, clean dark outline",
+      "reference_images": [
+        "assets/work/base4_flat.png"
+      ],
+      "width": 64,
+      "height": 64,
+      "num_images": 4,
+      "remove_bg": true,
+      "seed": 4202
+    },
+    "model": "rd_pro",
+    "cost": 0.72
+  }
+}

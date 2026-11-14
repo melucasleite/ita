@@ -1,0 +1,223 @@
+{
+  "out": "assets/generated",
+  "jobs": [
+    {
+      "name": "mika_dress_sun_stand",
+      "prompt_style": "rd_pro__edit",
+      "prompt": "change her dress to a bright sunny yellow sundress with a white collar. keep her face, hair, straw hat, sprout, boots, watering can and pose exactly the same",
+      "input_image": "assets/work/mika_base_flat.png",
+      "width": 64,
+      "height": 64,
+      "num_images": 1,
+      "remove_bg": true,
+      "seed": 4400
+    },
+    {
+      "name": "mika_dress_sun_happy",
+      "prompt_style": "rd_pro__edit",
+      "prompt": "change her dress to a bright sunny yellow sundress with a white collar. keep her face, hair, straw hat, sprout, boots, watering can and pose exactly the same",
+      "input_image": "assets/work/mika_happy_flat.png",
+      "width": 64,
+      "height": 64,
+      "num_images": 1,
+      "remove_bg": true,
+      "seed": 4400
+    },
+    {
+      "name": "mika_overalls_stand",
+      "prompt_style": "rd_pro__edit",
+      "prompt": "change her dress to blue denim farm overalls over a white t-shirt. keep her face, hair, straw hat, sprout, boots, watering can and pose exactly the same",
+      "input_image": "assets/work/mika_base_flat.png",
+      "width": 64,
+      "height": 64,
+      "num_images": 1,
+      "remove_bg": true,
+      "seed": 4400
+    },
+    {
+      "name": "mika_overalls_happy",
+      "prompt_style": "rd_pro__edit",
+      "prompt": "change her dress to blue denim farm overalls over a white t-shirt. keep her face, hair, straw hat, sprout, boots, watering can and pose exactly the same",
+      "input_image": "assets/work/mika_happy_flat.png",
+      "width": 64,
+      "height": 64,
+      "num_images": 1,
+      "remove_bg": true,
+      "seed": 4400
+    },
+    {
+      "name": "mika_dress_harvest_stand",
+      "prompt_style": "rd_pro__edit",
+      "prompt": "change her dress to an autumn orange dress with a small brown apron. keep her face, hair, straw hat, sprout, boots, watering can and pose exactly the same",
+      "input_image": "assets/work/mika_base_flat.png",
+      "width": 64,
+      "height": 64,
+      "num_images": 1,
+      "remove_bg": true,
+      "seed": 4400
+    },
+    {
+      "name": "mika_dress_harvest_happy",
+      "prompt_style": "rd_pro__edit",
+      "prompt": "change her dress to an autumn orange dress with a small brown apron. keep her face, hair, straw hat, sprout, boots, watering can and pose exactly the same",
+      "input_image": "assets/work/mika_happy_flat.png",
+      "width": 64,
+      "height": 64,
+      "num_images": 1,
+      "remove_bg": true,
+      "seed": 4400
+    },
+    {
+      "name": "mika_dress_festival_stand",
+      "prompt_style": "rd_pro__edit",
+      "prompt": "change her dress to a pink and white festival dress with a red ribbon at the waist. keep her face, hair, straw hat, sprout, boots, watering can and pose exactly the same",
+      "input_image": "assets/work/mika_base_flat.png",
+      "width": 64,
+      "height": 64,
+      "num_images": 1,
+      "remove_bg": true,
+      "seed": 4400
+    },
+    {
+      "name": "mika_dress_festival_happy",
+      "prompt_style": "rd_pro__edit",
+      "prompt": "change her dress to a pink and white festival dress with a red ribbon at the waist. keep her face, hair, straw hat, sprout, boots, watering can and pose exactly the same",
+      "input_image": "assets/work/mika_happy_flat.png",
+      "width": 64,
+      "height": 64,
+      "num_images": 1,
+      "remove_bg": true,
+      "seed": 4400
+    },
+    {
+      "name": "topper_bloom",
+      "prompt_style": "rd_pro__default",
+      "prompt": "one small pink flower blossom with a yellow center and two green leaves at its base, single game item sprite, centered, clean dark outline, cute 16-bit farming game style, plain background",
+      "width": 16,
+      "height": 16,
+      "num_images": 2,
+      "remove_bg": true,
+      "seed": 4410
+    },
+    {
+      "name": "topper_sunflower",
+      "prompt_style": "rd_pro__default",
+      "prompt": "one small sunflower head with two green leaves at its base, single game item sprite, centered, clean dark outline, cute 16-bit farming game style, plain background",
+      "width": 16,
+      "height": 16,
+      "num_images": 2,
+      "remove_bg": true,
+      "seed": 4410
+    },
+    {
+      "name": "topper_wheat",
+      "prompt_style": "rd_pro__default",
+      "prompt": "a small bundle of three golden wheat ears tied with a red string, single game item sprite, centered, clean dark outline, cute 16-bit farming game style, plain background",
+      "width": 16,
+      "height": 16,
+      "num_images": 2,
+      "remove_bg": true,
+      "seed": 4410
+    },
+    {
+      "name": "topper_star",
+      "prompt_style": "rd_pro__default",
+      "prompt": "a small shining golden star with a tiny sparkle, single game item sprite, centered, clean dark outline, cute 16-bit farming game style, plain background",
+      "width": 16,
+      "height": 16,
+      "num_images": 2,
+      "remove_bg": true,
+      "seed": 4410
+    },
+    {
+      "name": "pet_chicken",
+      "prompt_style": "rd_pro__default",
+      "prompt": "a plump white chicken with a red comb, cute chibi farm animal, full body, side view facing left, standing, clean dark outline, 16-bit farming game sprite, plain background",
+      "width": 32,
+      "height": 32,
+      "num_images": 1,
+      "remove_bg": true,
+      "seed": 4420
+    },
+    {
+      "name": "pet_cat",
+      "prompt_style": "rd_pro__default",
+      "prompt": "an orange tabby cat with a curled tail, cute chibi farm animal, full body, side view facing left, standing, clean dark outline, 16-bit farming game sprite, plain background",
+      "width": 32,
+      "height": 32,
+      "num_images": 1,
+      "remove_bg": true,
+      "seed": 4420
+    },
+    {
+      "name": "pet_cow",
+      "prompt_style": "rd_pro__default",
+      "prompt": "a small white cow with black spots and a pink nose, cute chibi farm animal, full body, side view facing left, standing, clean dark outline, 16-bit farming game sprite, plain background",
+      "width": 32,
+      "height": 32,
+      "num_images": 1,
+      "remove_bg": true,
+      "seed": 4420
+    },
+    {
+      "name": "pet_puppy",
+      "prompt_style": "rd_pro__default",
+      "prompt": "a fluffy brown puppy with floppy ears, cute chibi farm animal, full body, side view facing left, standing, clean dark outline, 16-bit farming game sprite, plain background",
+      "width": 32,
+      "height": 32,
+      "num_images": 1,
+      "remove_bg": true,
+      "seed": 4420
+    },
+    {
+      "name": "farm_flowerbed",
+      "prompt_style": "rd_pro__default",
+      "prompt": "a small flower bed with red, pink and yellow flowers bordered by little stones, single farm scenery object, front view, clean dark outline, cute 16-bit farming game sprite, plain background",
+      "width": 64,
+      "height": 64,
+      "num_images": 1,
+      "remove_bg": true,
+      "seed": 4430
+    },
+    {
+      "name": "farm_veg_patch",
+      "prompt_style": "rd_pro__default",
+      "prompt": "a small vegetable patch with rows of carrots, cabbages and tomatoes in tilled soil, single farm scenery object, front view, clean dark outline, cute 16-bit farming game sprite, plain background",
+      "width": 64,
+      "height": 64,
+      "num_images": 1,
+      "remove_bg": true,
+      "seed": 4430
+    },
+    {
+      "name": "farm_apple_tree",
+      "prompt_style": "rd_pro__default",
+      "prompt": "a small round apple tree full of red apples, single farm scenery object, front view, clean dark outline, cute 16-bit farming game sprite, plain background",
+      "width": 64,
+      "height": 64,
+      "num_images": 1,
+      "remove_bg": true,
+      "seed": 4430
+    },
+    {
+      "name": "farm_pond",
+      "prompt_style": "rd_pro__default",
+      "prompt": "a small round duck pond with blue water, a lily pad and one yellow duck, single farm scenery object, front view, clean dark outline, cute 16-bit farming game sprite, plain background",
+      "width": 64,
+      "height": 64,
+      "num_images": 1,
+      "remove_bg": true,
+      "seed": 4430
+    },
+    {
+      "name": "farm_windmill",
+      "prompt_style": "rd_pro__default",
+      "prompt": "a small wooden farm windmill with four white sails, single farm scenery object, front view, clean dark outline, cute 16-bit farming game sprite, plain background",
+      "width": 64,
+      "height": 64,
+      "num_images": 1,
+      "remove_bg": true,
+      "seed": 4430
+    }
+  ]
+}

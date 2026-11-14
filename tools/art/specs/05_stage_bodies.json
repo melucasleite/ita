@@ -1,0 +1,60 @@
+{
+  "out": "assets/stages",
+  "defaults": {
+    "prompt_style": "rd_pro__edit",
+    "width": 64,
+    "height": 64,
+    "num_images": 2,
+    "remove_bg": true
+  },
+  "jobs": [
+    {
+      "name": "s1_stand",
+      "prompt": "replace the green sprout on top of her straw hat with a pink flower and put a ring of small pink and white flowers around the hat band. change her dress to a pretty pink dress with a white lace collar and small flowers on the skirt. give her rosy cheeks. keep her face, hair, boots, watering can and pose exactly the same",
+      "input_image": "assets/work/mika_base_flat.png",
+      "seed": 5101
+    },
+    {
+      "name": "s1_happy",
+      "prompt": "replace the green sprout on top of her straw hat with a pink flower and put a ring of small pink and white flowers around the hat band. change her dress to a pretty pink dress with a white lace collar and small flowers on the skirt. give her rosy cheeks. keep her face, hair, boots, watering can and pose exactly the same",
+      "input_image": "assets/work/mika_happy_flat.png",
+      "seed": 5101
+    },
+    {
+      "name": "s2_stand",
+      "prompt": "make her more glamorous: replace the green sprout on top of her straw hat with a sunflower and tie a red ribbon around the hat. make her hair longer, wavy and glossy, keeping the dark colour with pink tips. change her dress to a stylish red gingham dress with puffed sleeves and a white frilled apron. add small gold earrings. keep her face, boots, watering can and pose exactly the same",
+      "input_image": "assets/work/mika_base_flat.png",
+      "seed": 5102
+    },
+    {
+      "name": "s2_happy",
+      "prompt": "make her more glamorous: replace the green sprout on top of her straw hat with a sunflower and tie a red ribbon around the hat. make her hair longer, wavy and glossy, keeping the dark colour with pink tips. change her dress to a stylish red gingham dress with puffed sleeves and a white frilled apron. add small gold earrings. keep her face, boots, watering can and pose exactly the same",
+      "input_image": "assets/work/mika_happy_flat.png",
+      "seed": 5102
+    },
+    {
+      "name": "s3_stand",
+      "prompt": "make her an elegant harvest queen: replace the sprout on her hat with golden wheat ears and autumn leaves and give the hat a gold band. make her hair very long, voluminous and wavy, keeping the dark colour with pink tips. change her dress to a long flowing ball gown in deep orange and burgundy with gold trim. add a gold necklace and gold earrings. make the watering can golden. keep her face and pose exactly the same",
+      "input_image": "assets/work/mika_base_flat.png",
+      "seed": 5103
+    },
+    {
+      "name": "s3_happy",
+      "prompt": "make her an elegant harvest queen: replace the sprout on her hat with golden wheat ears and autumn leaves and give the hat a gold band. make her hair very long, voluminous and wavy, keeping the dark colour with pink tips. change her dress to a long flowing ball gown in deep orange and burgundy with gold trim. add a gold necklace and gold earrings. make the watering can golden. keep her face and pose exactly the same",
+      "input_image": "assets/work/mika_happy_flat.png",
+      "seed": 5103
+    },
+    {
+      "name": "s4_stand",
+      "prompt": "make her a radiant golden goddess of the harvest: turn her straw hat into a shining golden hat with a jewelled band and a glowing gold star on top instead of the sprout. make her hair very long, flowing and shiny, keeping the dark colour with bright pink tips. change her dress to a shimmering golden ball gown with white lace and sparkles. add a diamond necklace, gold earrings and long white gloves. make the watering can golden. keep her face and pose exactly the same",
+      "input_image": "assets/work/mika_base_flat.png",
+      "seed": 5104
+    },
+    {
+      "name": "s4_happy",
+      "prompt": "make her a radiant golden goddess of the harvest: turn her straw hat into a shining golden hat with a jewelled band and a glowing gold star on top instead of the sprout. make her hair very long, flowing and shiny, keeping the dark colour with bright pink tips. change her dress to a shimmering golden ball gown with white lace and sparkles. add a diamond necklace, gold earrings and long white gloves. make the watering can golden. keep her face and pose exactly the same",
+      "input_image": "assets/work/mika_happy_flat.png",
+      "seed": 5104
+    }
+  ]
+}
