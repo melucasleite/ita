@@ -240,6 +240,19 @@ final class AppModel {
             .sorted { ($0.isDone ? 1 : 0, $0.dueAt) < ($1.isDone ? 1 : 0, $1.dueAt) }
     }
 
+    /// Today's chores under the need each one fills, in the order the farm shows its needs.
+    /// A need with nothing due today is left out.
+    var todaysChoresByCategory: [(category: NeedKind, tasks: [TaskItem])] {
+        let grouped = Dictionary(grouping: todaysChores, by: \.category)
+        return NeedKind.allCases.compactMap { kind in grouped[kind].map { (kind, $0) } }
+    }
+
+    /// The routine, grouped the same way.
+    var choresByCategory: [(category: NeedKind, chores: [Chore])] {
+        let grouped = Dictionary(grouping: chores, by: \.category)
+        return NeedKind.allCases.compactMap { kind in grouped[kind].map { (kind, $0) } }
+    }
+
     var specialTasks: [TaskItem] {
         tasks.filter { $0.kind == .special && (!$0.isDone || $0.dueDay == today || isToday($0.completedAt)) }
     }

@@ -31,7 +31,10 @@ struct TasksView: View {
                     if model.todaysChores.isEmpty {
                         emptyToday
                     } else {
-                        ForEach(model.todaysChores) { row($0) }
+                        ForEach(model.todaysChoresByCategory, id: \.category) { group in
+                            CategoryHeader(category: group.category, detail: progress(group.tasks))
+                            ForEach(group.tasks) { row($0) }
+                        }
                     }
 
                     if !model.specialTasks.isEmpty {
@@ -117,6 +120,12 @@ struct TasksView: View {
             }
         }
         .pixelPanel()
+    }
+
+    /// How far along a group is, for the right of its heading.
+    private func progress(_ tasks: [TaskItem]) -> String {
+        let done = tasks.filter(\.isDone).count
+        return done == tasks.count ? "all done" : "\(done) of \(tasks.count) done"
     }
 
     /// Shows a message for a moment. With `undo`, it stays a little longer and offers to take the tap back.
@@ -287,6 +296,28 @@ struct TasksView: View {
                 .font(.title2)
                 .foregroundStyle(task.isDone ? Palette.leaf : Palette.inkSoft)
         }
+    }
+}
+
+/// The heading over one need's chores in a grouped list: its icon and name, and a count on the right.
+struct CategoryHeader: View {
+    var category: NeedKind
+    var detail: String
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: category.symbol)
+                .font(.footnote)
+                .foregroundStyle(category.color)
+                .accessibilityHidden(true)
+            Text(category.title).font(.pixel(17, bold: true))
+            Spacer(minLength: 8)
+            Text(detail).font(.pixel(14)).foregroundStyle(Palette.inkSoft)
+        }
+        .padding(.top, 6)
+        .padding(.horizontal, 2)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -642,35 +673,11 @@ struct RoutineView: View {
                             .foregroundStyle(Palette.inkSoft)
                             .pixelPanel()
                     }
-                    ForEach(model.chores) { chore in
-                        HStack(spacing: 12) {
-                            Image(systemName: chore.category.symbol)
-                                .foregroundStyle(chore.category.color)
-                                .frame(width: 26)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(chore.title).font(.pixel(17, bold: true))
-                                Text("\(chore.points) ♥\u{FE0E} · \(chore.schedule)\(chore.active ? "" : " · paused")")
-                                    .font(.pixel(14)).foregroundStyle(Palette.inkSoft)
-                            }
-                            Spacer()
-                            if model.isKeeper {
-                                Menu {
-                                    Button("Edit", systemImage: "pencil") { editing = chore }
-                                    Button(chore.active ? "Pause" : "Resume", systemImage: chore.active ? "pause" : "play") {
-                                        var changed = chore
-                                        changed.active.toggle()
-                                        Task { await model.update(changed) }
-                                    }
-                                    Button("Delete", systemImage: "trash", role: .destructive) {
-                                        Task { await model.delete(chore) }
-                                    }
-                                } label: {
-                                    Image(systemName: "ellipsis.circle").font(.title3)
-                                }
-                                .accessibilityLabel("Options for \(chore.title)")
-                            }
-                        }
-                        .pixelPanel(fill: chore.active ? Palette.panel : Palette.empty, padding: 10)
+                    ForEach(model.choresByCategory, id: \.category) { group in
+                        CategoryHeader(
+                            category: group.category,
+                            detail: group.chores.count == 1 ? "1 chore" : "\(group.chores.count) chores")
+                        ForEach(group.chores) { row($0) }
                     }
                     if !model.isKeeper, !model.chores.isEmpty {
                         Text("\(model.partnerName.capitalized) can edit, pause or remove these.")
@@ -686,5 +693,36 @@ struct RoutineView: View {
             .toolbar { Button("Done") { dismiss() } }
             .sheet(item: $editing) { TaskEditor(editing: $0) }
         }
+    }
+
+    private func row(_ chore: Chore) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: chore.category.symbol)
+                .foregroundStyle(chore.category.color)
+                .frame(width: 26)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(chore.title).font(.pixel(17, bold: true))
+                Text("\(chore.points) ♥\u{FE0E} · \(chore.schedule)\(chore.active ? "" : " · paused")")
+                    .font(.pixel(14)).foregroundStyle(Palette.inkSoft)
+            }
+            Spacer()
+            if model.isKeeper {
+                Menu {
+                    Button("Edit", systemImage: "pencil") { editing = chore }
+                    Button(chore.active ? "Pause" : "Resume", systemImage: chore.active ? "pause" : "play") {
+                        var changed = chore
+                        changed.active.toggle()
+                        Task { await model.update(changed) }
+                    }
+                    Button("Delete", systemImage: "trash", role: .destructive) {
+                        Task { await model.delete(chore) }
+                    }
+                } label: {
+                    Image(systemName: "ellipsis.circle").font(.title3)
+                }
+                .accessibilityLabel("Options for \(chore.title)")
+            }
+        }
+        .pixelPanel(fill: chore.active ? Palette.panel : Palette.empty, padding: 10)
     }
 }
