@@ -91,9 +91,11 @@ select pg_temp.ok(
   'the caretaker is told about a new chore');
 
 select pg_temp.login(:'lucas');
+insert into public.chores (household_id, title, category) values (:'hid', 'Water the plants', 'garden');
 select public.test_must_fail(
-  format($$insert into public.chores (household_id, title, category) values (%L, 'Nap', 'cozy')$$, :'hid'),
-  'caretaker cannot add chores');
+  format($$insert into public.chores (household_id, title, category) values (%L, 'Nap', 'cozy')$$, :'other_hid'),
+  'caretaker cannot add chores to another household');
+delete from public.chores;
 select public.test_must_fail($$update public.pets set hearts = 9999$$, 'caretaker cannot write hearts');
 select public.test_must_fail(
   $$insert into public.heart_ledger (household_id, delta, reason) select household_id, 500, 'gift' from public.pets$$,
@@ -108,9 +110,27 @@ select public.test_must_fail($$select private.award(private.my_household(), 500,
   'internal award function is not callable');
 reset role;
 select pg_temp.ok(
+  (select count(*) from public.tasks where title = 'Water the plants' and due_day = :'today') = 1,
+  'the caretaker can add a chore, and it lands on today''s list');
+select pg_temp.ok(
+  (select count(*) from public.events where kind = 'new_chore' and recipient = 'keeper'
+     and title = 'Lucas added a chore: Water the plants') = 1,
+  'the keeper is told about a chore the caretaker adds');
+select pg_temp.ok(
   (select points from public.tasks where id = :'task') = 10
-  and (select points from public.chores where id = :'chore') = 10,
-  'caretaker edits to points are silently ignored');
+  and (select points from public.chores where id = :'chore') = 10
+  and (select points from public.chores where title = 'Water the plants') = 10,
+  'caretaker edits to points are silently ignored, even on his own chore');
+select pg_temp.ok(
+  (select count(*) from public.chores where household_id = :'hid') = 2,
+  'caretaker cannot remove chores');
+
+select pg_temp.login(:'mika');
+update public.chores set points = 20 where title = 'Water the plants';
+reset role;
+select pg_temp.ok(
+  (select points from public.tasks where title = 'Water the plants') = 20,
+  'the keeper decides what the caretaker''s chore is worth');
 
 select pg_temp.login(:'other');
 select count(*) as seen_tasks from public.tasks \gset
@@ -218,28 +238,22 @@ select pg_temp.ok(
   'evolution and level-ups are announced');
 
 ------------------------------------------------------------------------------
--- Time together needs both people
+-- Time together is a chore like any other
 ------------------------------------------------------------------------------
 select pg_temp.login(:'mika');
-insert into public.tasks (household_id, kind, title, category, points, due_day, due_at)
-values (:'hid', 'together', 'Evening walk', 'together', 20, :'today', now()) returning id as walk \gset
-select pg_temp.login(:'lucas');
+insert into public.chores (household_id, title, category, points)
+values (:'hid', 'Evening walk', 'together', 20);
 select public.test_must_fail(
-  format('select public.complete_task(%L)', :'walk'), 'time together cannot be completed solo');
-select public.confirm_together(:'walk');
-select public.confirm_together(:'walk');
+  format($$insert into public.tasks (household_id, kind, title, category, points, due_day, due_at)
+           values (%L, 'together', 'Old quest', 'together', 20, current_date, now())$$, :'hid'),
+  'the both-phones quest can no longer be created');
+select pg_temp.login(:'lucas');
+select public.complete_task(id) from public.tasks where title = 'Evening walk';
 reset role;
 select pg_temp.ok(
-  (select status = 'open' from public.tasks where id = :'walk')
-  and (select hearts = 315 from public.pets where household_id = :'hid'),
-  'one confirmation, even twice, is not enough');
-select pg_temp.login(:'mika');
-select public.confirm_together(:'walk');
-reset role;
-select pg_temp.ok(
-  (select status = 'done' from public.tasks where id = :'walk')
+  (select status = 'done' and kind = 'chore' from public.tasks where title = 'Evening walk')
   and (select hearts = 335 and together = 100 from public.pets where household_id = :'hid'),
-  'both confirmations complete it and fill Together');
+  'the caretaker ticks off time together on his own, and it fills Together');
 
 ------------------------------------------------------------------------------
 -- Surprise acts
@@ -317,8 +331,8 @@ select pg_temp.ok(
 insert into public.tasks (household_id, kind, title, category, points, due_day, due_at)
 values (:'hid', 'chore', 'Tidy desk (yesterday)', 'cozy', 5, :'today'::date - 1, now() - interval '1 day');
 select pg_temp.ok(
-  (select health from public.farm_state where household_id = :'hid') = 75,
-  'health is on-time chores over chores due (3 of 4)');
+  (select health from public.farm_state where household_id = :'hid') = 80,
+  'health is on-time chores over chores due (4 of 5)');
 
 update public.chores set active = false where title = 'Tidy desk';
 select pg_temp.ok(
@@ -350,15 +364,19 @@ select pg_temp.ok(
 ------------------------------------------------------------------------------
 select pg_temp.ok(
   (select count(*) from public.push_queue q where q.user_id = :'mika' and q.kind = 'task_done') = 1
-  and (select batch from public.push_queue q where q.user_id = :'mika' and q.kind = 'task_done') = 7,
-  'seven finished tasks reach the keeper as one digest');
+  and (select batch from public.push_queue q where q.user_id = :'mika' and q.kind = 'task_done') = 8,
+  'eight finished tasks reach the keeper as one digest');
 select pg_temp.ok(
   (select title from public.push_queue q where q.user_id = :'mika' and q.kind = 'task_done')
-    = 'Lucas finished 7 things',
+    = 'Lucas finished 8 things',
   'the digest says how many');
 select pg_temp.ok(
-  (select count(*) from public.push_queue q where q.user_id = :'lucas' and q.kind = 'new_chore') = 1,
-  'four new chores reach the caretaker as one notification');
+  (select count(*) from public.push_queue q where q.user_id = :'lucas' and q.kind = 'new_chore') = 1
+  and (select batch from public.push_queue q where q.user_id = :'lucas' and q.kind = 'new_chore') = 5,
+  'five new chores reach the caretaker as one notification');
+select pg_temp.ok(
+  (select count(*) from public.push_queue q where q.user_id = :'mika' and q.kind = 'new_chore') = 1,
+  'and the one the caretaker added reaches the keeper');
 select pg_temp.ok(
   not exists (
     select 1 from public.push_queue q join public.events e on e.title = q.title and e.kind = q.kind
@@ -396,7 +414,7 @@ update public.notification_prefs set quiet_start = '00:00', quiet_end = '23:59:5
 update public.push_queue set send_after = now() - interval '1 minute' where sent_at is null;
 select pg_temp.ok((select count(*) from public.claim_pushes()) = 0, 'nothing is delivered during quiet hours');
 update public.notification_prefs set quiet_start = '00:00', quiet_end = '00:00';
-select pg_temp.ok((select count(*) from public.claim_pushes()) = 2, 'both waiting digests go out once quiet hours end');
+select pg_temp.ok((select count(*) from public.claim_pushes()) = 3, 'all three waiting digests go out once quiet hours end');
 
 -- Reminders
 select count(*) as events_before from public.events where household_id = :'hid' \gset

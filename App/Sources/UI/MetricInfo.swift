@@ -13,12 +13,12 @@ struct MetricInfo: Equatable {
             title: "Hearts: \(count)",
             lines: role == .caretaker
                 ? [
-                    "You earn hearts for every finished chore, special task and time together.",
+                    "You earn hearts for every finished chore and special task.",
                     "Spend them in Rewards. Spending hearts never lowers Ita's level.",
                     "\(partner.capitalized) can add bonus hearts for a job well done.",
                 ]
                 : [
-                    "\(partner.capitalized) earns hearts for every finished chore, special task and time together.",
+                    "\(partner.capitalized) earns hearts for every finished chore and special task.",
                     "They are spent on the rewards you offer, at the prices you set.",
                     "Tap the heart on a finished chore to add a bonus.",
                 ])
@@ -59,9 +59,7 @@ struct MetricInfo: Equatable {
     static func need(_ kind: NeedKind, value: Double, farm: FarmState, role: Role, partner: String) -> MetricInfo {
         let days = kind.decayDays == 1.5 ? "a day and a half" : "\(Int(kind.decayDays)) days"
         let fill: String
-        if kind == .together {
-            fill = "It only fills when you both tap \u{201C}We did it\u{201D} on a time-together quest."
-        } else if role == .caretaker {
+        if role == .caretaker {
             fill = "Fill it by finishing chores like: \(kind.hint.lowercased()). Bigger chores fill more."
         } else {
             fill = "\(partner.capitalized) fills it by finishing chores like: \(kind.hint.lowercased()). No chores of this kind means no way to fill it."

@@ -31,10 +31,6 @@ struct TasksView: View {
                         SectionTitle("Special tasks")
                         ForEach(model.specialTasks) { row($0) }
                     }
-                    if !model.togetherQuests.isEmpty {
-                        SectionTitle("Time together")
-                        ForEach(model.togetherQuests) { row($0) }
-                    }
                     if !model.isKeeper, !model.surpriseActs.isEmpty {
                         SectionTitle("Your surprises")
                         ForEach(model.surpriseActs) { row($0) }
@@ -47,18 +43,16 @@ struct TasksView: View {
             .navigationTitle(model.isKeeper ? "Chores" : "To-do")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                if model.isKeeper {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button("Routine") { managing = true }
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Routine") { managing = true }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        adding = true
+                    } label: {
+                        Image(systemName: "plus.circle.fill")
                     }
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button {
-                            adding = true
-                        } label: {
-                            Image(systemName: "plus.circle.fill")
-                        }
-                        .accessibilityLabel("Add")
-                    }
+                    .accessibilityLabel(model.isKeeper ? "Add" : "Add a chore")
                 }
             }
             .refreshable { await model.refresh() }
@@ -105,7 +99,7 @@ struct TasksView: View {
                 }
             } else {
                 Text("Nothing to do today").font(.pixel(18, bold: true))
-                Text("\(model.partnerName.capitalized) hasn't set any chores for today. Enjoy it.")
+                Text("No chores are set for today. Enjoy it, or add one with +.")
                     .font(.pixel(15)).foregroundStyle(Palette.inkSoft)
             }
         }
@@ -159,12 +153,6 @@ struct TasksView: View {
         if task.isDone, let done = task.completedAt {
             return "\(hearts) · done \(done.formatted(date: .omitted, time: .shortened))"
         }
-        if task.kind == .together {
-            let mine = task.confirmed(by: model.role)
-            let theirs = task.confirmed(by: model.isKeeper ? .caretaker : .keeper)
-            if mine { return "\(hearts) · waiting for \(model.partnerName)" }
-            if theirs { return "\(hearts) · \(model.partnerName) says you did it" }
-        }
         let due =
             task.dueDay == model.today
             ? "by \(task.dueAt.formatted(date: .omitted, time: .shortened))"
@@ -175,19 +163,6 @@ struct TasksView: View {
     @ViewBuilder
     private func action(_ task: TaskItem) -> some View {
         switch (task.kind, model.isKeeper) {
-        case (.together, _) where !task.isDone && !task.confirmed(by: model.role):
-            Button("We did it") {
-                Task {
-                    if await model.confirmTogether(task) {
-                        Haptic.success()
-                        Sound.shared.play(.heart)
-                        show("Lovely. Ita approves.")
-                    }
-                }
-            }
-            .buttonStyle(PixelButtonStyle(fill: Palette.heart, compact: true))
-            .accessibilityLabel("We did it: \(task.title)")
-
         case (.chore, false), (.special, false):
             if task.isDone {
                 HStack(spacing: 10) {
@@ -408,10 +383,11 @@ struct AwardSheet: View {
     }
 }
 
-/// Adds a routine chore, a special task or a time-together quest; also edits a chore.
+/// Adds a routine chore or a special task; also edits a chore.
+/// The caretaker can add routine chores, and nothing else.
 struct TaskEditor: View {
     enum Kind: String, CaseIterable, Identifiable {
-        case routine = "Routine", special = "Special", together = "Together"
+        case routine = "Routine", special = "Special"
         var id: String { rawValue }
     }
 
@@ -438,19 +414,19 @@ struct TaskEditor: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     if editing == nil {
-                        Picker("", selection: $kind) {
-                            ForEach(Kind.allCases) { Text($0.rawValue).tag($0) }
+                        if model.isKeeper {
+                            Picker("", selection: $kind) {
+                                ForEach(Kind.allCases) { Text($0.rawValue).tag($0) }
+                            }
+                            .pickerStyle(.segmented)
                         }
-                        .pickerStyle(.segmented)
                         Text(blurb).font(.pixel(14)).foregroundStyle(Palette.inkSoft)
                     }
 
                     PixelField(title: placeholder, text: $title)
 
-                    if kind != .together {
-                        SectionTitle("Fills")
-                        CategoryPicker(selection: $category)
-                    }
+                    SectionTitle("Fills")
+                    CategoryPicker(selection: $category)
 
                     Stepper(value: $points, in: 5...(kind == .routine ? 100 : 300), step: 5) {
                         Text("Worth \(points) ♥\u{FE0E}").font(.pixel(17, bold: true))
@@ -479,7 +455,7 @@ struct TaskEditor: View {
                 .readableColumn()
             }
             .farmPage()
-            .navigationTitle(editing == nil ? "New" : "Edit chore")
+            .navigationTitle(editing != nil ? "Edit chore" : model.isKeeper ? "New" : "New chore")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -493,9 +469,11 @@ struct TaskEditor: View {
 
     private var blurb: String {
         switch kind {
-        case .routine: "Shows up on the to-do list on the days you choose."
+        case .routine:
+            model.isKeeper
+                ? "Shows up on the to-do list on the days you choose."
+                : "Goes on your to-do list on the days you choose. \(model.partnerName.capitalized) can change it, and what it is worth."
         case .special: "A one-off with bonus hearts. Special tasks are what make Ita evolve."
-        case .together: "Quality time. It only counts once you have both tapped \u{201C}We did it\u{201D}."
         }
     }
 
@@ -503,7 +481,6 @@ struct TaskEditor: View {
         switch kind {
         case .routine: "Do the dishes"
         case .special: "Fix the squeaky door"
-        case .together: "Evening walk, phones away"
         }
     }
 
@@ -578,16 +555,14 @@ struct TaskEditor: View {
                     saved = false
                 }
             case .special:
-                saved = await model.addTask(kind: .special, title: name, category: category, points: points, due: due)
-            case .together:
-                saved = await model.addTask(kind: .together, title: name, category: .together, points: points, due: due)
+                saved = await model.addSpecialTask(title: name, category: category, points: points, due: due)
             }
             if saved { dismiss() }
         }
     }
 }
 
-/// The keeper's list of recurring chores.
+/// The list of recurring chores. The keeper manages it; the caretaker can look.
 struct RoutineView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -613,22 +588,28 @@ struct RoutineView: View {
                                     .font(.pixel(14)).foregroundStyle(Palette.inkSoft)
                             }
                             Spacer()
-                            Menu {
-                                Button("Edit", systemImage: "pencil") { editing = chore }
-                                Button(chore.active ? "Pause" : "Resume", systemImage: chore.active ? "pause" : "play") {
-                                    var changed = chore
-                                    changed.active.toggle()
-                                    Task { await model.update(changed) }
+                            if model.isKeeper {
+                                Menu {
+                                    Button("Edit", systemImage: "pencil") { editing = chore }
+                                    Button(chore.active ? "Pause" : "Resume", systemImage: chore.active ? "pause" : "play") {
+                                        var changed = chore
+                                        changed.active.toggle()
+                                        Task { await model.update(changed) }
+                                    }
+                                    Button("Delete", systemImage: "trash", role: .destructive) {
+                                        Task { await model.delete(chore) }
+                                    }
+                                } label: {
+                                    Image(systemName: "ellipsis.circle").font(.title3)
                                 }
-                                Button("Delete", systemImage: "trash", role: .destructive) {
-                                    Task { await model.delete(chore) }
-                                }
-                            } label: {
-                                Image(systemName: "ellipsis.circle").font(.title3)
+                                .accessibilityLabel("Options for \(chore.title)")
                             }
-                            .accessibilityLabel("Options for \(chore.title)")
                         }
                         .pixelPanel(fill: chore.active ? Palette.panel : Palette.empty, padding: 10)
+                    }
+                    if !model.isKeeper, !model.chores.isEmpty {
+                        Text("\(model.partnerName.capitalized) can edit, pause or remove these.")
+                            .font(.pixel(13)).foregroundStyle(Palette.inkSoft)
                     }
                 }
                 .padding(16)

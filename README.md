@@ -34,7 +34,8 @@ Two people share one farm. One is the **keeper**, who decides what needs doing.
 The other is the **caretaker**, who does it.
 
 1. The keeper writes the chores (daily, weekly or one-off), the special tasks
-   and the rewards, and sets what each is worth.
+   and the rewards, and sets what each is worth. The caretaker can add chores
+   too; the keeper can change them and has the last word on the hearts.
 2. The caretaker does a chore in real life and taps **Done**. Ita hops, the
    matching need fills up, and hearts land in the bank.
 3. The keeper can answer a finished chore with a bonus heart, a note
@@ -53,13 +54,13 @@ shown as overdue. It costs a little health and nobody gets nagged.
 
 Each need drains on its own clock and is filled by one kind of chore.
 
-| Need     | Filled by                                  | Empties in |
-| -------- | ------------------------------------------ | ---------- |
-| Cozy     | Cleaning and tidying                       | 3 days     |
-| Fed      | Cooking, dishes, groceries                 | 1.5 days   |
-| Fresh    | Laundry, trash, bathroom                   | 3 days     |
-| Garden   | Repairs, errands, plants                   | 7 days     |
-| Together | Quality time, confirmed on **both** phones | 4 days     |
+| Need     | Filled by                    | Empties in |
+| -------- | ---------------------------- | ---------- |
+| Cozy     | Cleaning and tidying         | 3 days     |
+| Fed      | Cooking, dishes, groceries   | 1.5 days   |
+| Fresh    | Laundry, trash, bathroom     | 3 days     |
+| Garden   | Repairs, errands, plants     | 7 days     |
+| Together | Quality time, the two of you | 4 days     |
 
 Ita's **mood** is the average of the five and sets how lively she is and the
 weather on the farm. **Health** is the share of chores from the last two weeks
@@ -120,7 +121,6 @@ hat and jewellery stay. Either person can dress her.
 
 ### The small things
 
-- **Time together** only counts when both phones tap "We did it".
 - **Surprise acts**: the caretaker logs something nice done unasked, and the
   keeper decides what it was worth.
 - **Photo proof**: attach a picture to a finished chore.

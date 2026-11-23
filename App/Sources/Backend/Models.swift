@@ -40,7 +40,7 @@ enum Role: String, Codable, CaseIterable {
 }
 
 enum TaskKind: String, Codable {
-    case chore, special, together, surprise
+    case chore, special, surprise
 }
 
 enum TaskStatus: String, Codable {
@@ -128,8 +128,6 @@ struct TaskItem: Codable, Identifiable, Equatable {
     let hearted: Bool
     let bonusPoints: Int
     let note: String?
-    let keeperConfirmedAt: Date?
-    let caretakerConfirmedAt: Date?
     let photoPath: String?
 
     enum CodingKeys: String, CodingKey {
@@ -139,16 +137,10 @@ struct TaskItem: Codable, Identifiable, Equatable {
         case dueAt = "due_at"
         case completedAt = "completed_at"
         case bonusPoints = "bonus_points"
-        case keeperConfirmedAt = "keeper_confirmed_at"
-        case caretakerConfirmedAt = "caretaker_confirmed_at"
         case photoPath = "photo_path"
     }
 
     var isDone: Bool { status == .done }
-
-    func confirmed(by role: Role) -> Bool {
-        (role == .keeper ? keeperConfirmedAt : caretakerConfirmedAt) != nil
-    }
 }
 
 struct FarmState: Codable, Equatable {
@@ -285,6 +277,7 @@ struct FeedEvent: Codable, Identifiable, Equatable {
         case "note": "text.bubble.fill"
         case "surprise", "surprise_awarded": "gift.fill"
         case "redeemed", "honored": "ticket.fill"
+        // Diary entries from before time together became a regular chore.
         case "together_done", "together_waiting", "new_together": "figure.2"
         case "need_low": "drop.fill"
         case "happiness": "camera.macro"
@@ -294,7 +287,7 @@ struct FeedEvent: Codable, Identifiable, Equatable {
     }
 }
 
-// Rows the app writes directly (the keeper's catalog; everything else goes through functions).
+// Rows the app writes directly (chores, special tasks and rewards; everything else goes through functions).
 
 struct NewChore: Encodable {
     let householdId: UUID

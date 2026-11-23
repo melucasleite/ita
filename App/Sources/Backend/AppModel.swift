@@ -183,8 +183,7 @@ final class AppModel {
     }
 
     private static let festiveKinds: Set<String> = [
-        "heart", "level_up", "evolution", "together_done", "surprise_awarded", "honored", "love",
-        "joined",
+        "heart", "level_up", "evolution", "surprise_awarded", "honored", "love", "joined",
     ]
 
     /// Worth a banner on the farm, but not a hop and a jingle: it may be bad news.
@@ -245,16 +244,12 @@ final class AppModel {
         tasks.filter { $0.kind == .special && (!$0.isDone || $0.dueDay == today || isToday($0.completedAt)) }
     }
 
-    var togetherQuests: [TaskItem] {
-        tasks.filter { $0.kind == .together && (!$0.isDone || isToday($0.completedAt)) }
-    }
-
     var surpriseActs: [TaskItem] {
         tasks.filter { $0.kind == .surprise && (!$0.rewarded || isToday($0.completedAt)) }
     }
 
     var openCount: Int {
-        (todaysChores + specialTasks + togetherQuests).filter { !$0.isDone }.count
+        (todaysChores + specialTasks).filter { !$0.isDone }.count
     }
 
     private func isToday(_ date: Date?) -> Bool {
@@ -268,11 +263,6 @@ final class AppModel {
         }
         if done { pendingCheer = true }
         return done
-    }
-
-    @discardableResult
-    func confirmTogether(_ task: TaskItem) async -> Bool {
-        await attempt { try await self.db.rpc("confirm_together", params: ["p_task": task.id]).execute() }
     }
 
     @discardableResult
@@ -313,12 +303,12 @@ final class AppModel {
         }
     }
 
+    /// A one-off special task. Only the keeper can add one.
     @discardableResult
-    func addTask(kind: TaskKind, title: String, category: NeedKind, points: Int, due: Date) async -> Bool {
+    func addSpecialTask(title: String, category: NeedKind, points: Int, due: Date) async -> Bool {
         guard let household else { return false }
         let task = NewTask(
-            householdId: household.id, kind: kind, title: title,
-            category: kind == .together ? .together : category, points: points,
+            householdId: household.id, kind: .special, title: title, category: category, points: points,
             dueDay: Day.string(due), dueAt: due)
         return await attempt { try await self.db.from("tasks").insert(task).execute() }
     }
@@ -356,7 +346,7 @@ final class AppModel {
         return try? await db.storage.from("proofs").createSignedURL(path: path, expiresIn: 3600)
     }
 
-    // MARK: - Chores (keeper)
+    // MARK: - Chores (either person adds; only the keeper edits, pauses or removes)
 
     @discardableResult
     func addChore(_ chore: NewChore) async -> Bool {
