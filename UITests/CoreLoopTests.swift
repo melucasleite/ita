@@ -168,6 +168,50 @@ final class CoreLoopTests: XCTestCase {
         snap("happiness-caretaker")
     }
 
+    func testUndoingAnAccidentalDone() {
+        var app = launch(as: "caretaker@mika.test", tab: 0)
+        let before = hearts(app)
+        app.terminate()
+
+        // A slip of the thumb, taken straight back from the toast.
+        app = launch(as: "caretaker@mika.test", tab: 1)
+        let done = app.buttons["Mark done: Take out the trash"]
+        XCTAssertTrue(done.waitForExistence(timeout: 15))
+        done.tap()
+        let undo = app.buttons["Undo: Take out the trash"]
+        XCTAssertTrue(undo.waitForExistence(timeout: 10))
+        snap("undo-toast")
+        undo.tap()
+        XCTAssertTrue(done.waitForExistence(timeout: 10))
+        XCTAssertTrue(
+            app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'back on the list'")).firstMatch
+                .waitForExistence(timeout: 5))
+
+        // Noticed later instead: the tick on the finished chore offers the same thing, after asking.
+        done.tap()
+        XCTAssertTrue(undo.waitForExistence(timeout: 10))
+        XCTAssertTrue(undo.waitForNonExistence(timeout: 12))
+        let tick = app.buttons["Finished: Take out the trash"]
+        XCTAssertTrue(tick.exists)
+        tick.tap()
+        let undoIt = app.buttons["Undo it"]
+        XCTAssertTrue(undoIt.waitForExistence(timeout: 5))
+        snap("undo-confirm")
+        undoIt.tap()
+        XCTAssertTrue(done.waitForExistence(timeout: 10))
+        app.terminate()
+
+        // Not a heart gained or lost.
+        app = launch(as: "caretaker@mika.test", tab: 0)
+        XCTAssertEqual(hearts(app), before)
+        app.terminate()
+
+        // The keeper sees it waiting again, and nothing in the diary says it was ever done.
+        app = launch(as: "keeper@mika.test", tab: 1)
+        XCTAssertTrue(app.staticTexts["Take out the trash"].waitForExistence(timeout: 15))
+        XCTAssertFalse(app.buttons["React to Take out the trash"].exists)
+    }
+
     func testSignOutAndBackIn() {
         let app = launch(as: "caretaker@mika.test", tab: 3)
         let signOut = app.buttons["Sign out"]

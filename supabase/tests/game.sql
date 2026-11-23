@@ -91,7 +91,7 @@ select pg_temp.ok(
   'the caretaker is told about a new chore');
 
 select pg_temp.login(:'lucas');
-insert into public.chores (household_id, title, category) values (:'hid', 'Water the plants', 'garden');
+insert into public.chores (household_id, title, category) values (:'hid', 'Sweep the porch', 'garden');
 select public.test_must_fail(
   format($$insert into public.chores (household_id, title, category) values (%L, 'Nap', 'cozy')$$, :'other_hid'),
   'caretaker cannot add chores to another household');
@@ -110,26 +110,26 @@ select public.test_must_fail($$select private.award(private.my_household(), 500,
   'internal award function is not callable');
 reset role;
 select pg_temp.ok(
-  (select count(*) from public.tasks where title = 'Water the plants' and due_day = :'today') = 1,
+  (select count(*) from public.tasks where title = 'Sweep the porch' and due_day = :'today') = 1,
   'the caretaker can add a chore, and it lands on today''s list');
 select pg_temp.ok(
   (select count(*) from public.events where kind = 'new_chore' and recipient = 'keeper'
-     and title = 'Lucas added a chore: Water the plants') = 1,
+     and title = 'Lucas added a chore: Sweep the porch') = 1,
   'the keeper is told about a chore the caretaker adds');
 select pg_temp.ok(
   (select points from public.tasks where id = :'task') = 10
   and (select points from public.chores where id = :'chore') = 10
-  and (select points from public.chores where title = 'Water the plants') = 10,
+  and (select points from public.chores where title = 'Sweep the porch') = 10,
   'caretaker edits to points are silently ignored, even on his own chore');
 select pg_temp.ok(
   (select count(*) from public.chores where household_id = :'hid') = 2,
   'caretaker cannot remove chores');
 
 select pg_temp.login(:'mika');
-update public.chores set points = 20 where title = 'Water the plants';
+update public.chores set points = 20 where title = 'Sweep the porch';
 reset role;
 select pg_temp.ok(
-  (select points from public.tasks where title = 'Water the plants') = 20,
+  (select points from public.tasks where title = 'Sweep the porch') = 20,
   'the keeper decides what the caretaker''s chore is worth');
 
 select pg_temp.login(:'other');
@@ -471,6 +471,197 @@ select pg_temp.ok(
 select pg_temp.ok(
   (select user_id from public.push_queue where kind = 'happiness') = :'lucas',
   'and the keeper is not notified about herself');
+
+------------------------------------------------------------------------------
+-- Undoing a completion
+------------------------------------------------------------------------------
+-- The farm as one comparable value (needs rounded, so float dust does not count).
+create function pg_temp.farm(p_household uuid) returns jsonb language sql as $$
+  select to_jsonb(p) - 'updated_at' || jsonb_build_object(
+    'cozy', round(p.cozy::numeric, 6), 'fed', round(p.fed::numeric, 6), 'fresh', round(p.fresh::numeric, 6),
+    'garden', round(p.garden::numeric, 6), 'together', round(p.together::numeric, 6))
+  from public.pets p where p.household_id = p_household
+$$;
+
+-- A clean slate for counting: nothing finished today, no digest waiting.
+update public.tasks set completed_at = completed_at - interval '1 day'
+where household_id = :'hid' and completed_at is not null;
+delete from public.push_queue where kind = 'task_done';
+delete from public.events where household_id = :'hid' and kind = 'task_done';
+update public.pets set streak = 4, streak_last_day = :'today'::date - 1, rainy_week = null
+where household_id = :'hid';
+
+select pg_temp.login(:'mika');
+insert into public.chores (household_id, title, category, points) values
+  (:'hid', 'Water the plants', 'garden', 10), (:'hid', 'Make the bed', 'cozy', 5);
+reset role;
+select id as plants from public.tasks where title = 'Water the plants' \gset
+select id as bed from public.tasks where title = 'Make the bed' \gset
+select pg_temp.farm(:'hid') as before \gset
+select count(*) as events_before from public.events where household_id = :'hid' \gset
+
+select pg_temp.login(:'lucas');
+select public.test_must_fail(
+  format('select public.undo_task(%L)', :'plants'), 'something that is not done cannot be undone');
+select public.complete_task(:'plants');
+reset role;
+select pg_temp.ok(
+  (select streak = 5 and garden = 100 from public.pets where household_id = :'hid')
+  and (select batch = 1 from public.push_queue where kind = 'task_done' and sent_at is null),
+  'a chore is finished: streak up, garden full, the keeper''s notification queued');
+select pg_temp.login(:'mika');
+select public.test_must_fail(
+  format('select public.undo_task(%L)', :'plants'), 'the keeper cannot undo the caretaker''s work');
+select pg_temp.login(:'other');
+select public.test_must_fail(
+  format('select public.undo_task(%L)', :'plants'), 'a stranger cannot undo our task');
+select pg_temp.login(:'lucas');
+select public.test_must_fail(
+  $$select count(*) from private.completions$$, 'the undo records are not readable');
+select public.undo_task(:'plants');
+select public.test_must_fail(
+  format('select public.undo_task(%L)', :'plants'), 'and not undone twice');
+reset role;
+select pg_temp.ok(pg_temp.farm(:'hid') = :'before'::jsonb,
+  'undo puts the farm back exactly: hearts, XP, the need (even though it had capped at 100), the streak');
+select pg_temp.ok(
+  (select status = 'open' and not rewarded and completed_at is null and completed_by is null
+     and on_time is null from public.tasks where id = :'plants'),
+  'the task is open and unpaid again');
+select pg_temp.ok(
+  (select count(*) from public.events where household_id = :'hid') = :events_before
+  and (select count(*) from public.push_queue where kind = 'task_done') = 0,
+  'the diary entry and the waiting notification are gone');
+select pg_temp.ok(
+  (select sum(delta) from public.heart_ledger where household_id = :'hid')
+    = (select hearts from public.pets where household_id = :'hid')
+  and (select delta = -10 and reason = 'undo' from public.heart_ledger order by id desc limit 1),
+  'the ledger records the undo and still matches the balance');
+
+-- Two things done today: undoing one keeps the streak, undoing both gives it back.
+select pg_temp.login(:'lucas');
+select public.complete_task(:'plants');
+select public.complete_task(:'bed');
+reset role;
+select pg_temp.ok(
+  (select batch = 2 and title = 'Lucas finished 2 things' from public.push_queue where kind = 'task_done'),
+  'two finished chores share one notification');
+select pg_temp.login(:'lucas');
+select public.undo_task(:'plants');
+reset role;
+select pg_temp.ok(
+  (select streak = 5 from public.pets where household_id = :'hid')
+  and (select batch = 1 and title = 'Lucas finished a chore' and body = 'Make the bed'
+       from public.push_queue where kind = 'task_done'),
+  'the other chore still counts for today, and the notification now names only it');
+select pg_temp.login(:'lucas');
+select public.undo_task(:'bed');
+reset role;
+select pg_temp.ok(pg_temp.farm(:'hid') = :'before'::jsonb, 'with both undone the farm is back where it started');
+
+-- A heart sent for it goes back too.
+select pg_temp.login(:'lucas');
+select public.complete_task(:'plants');
+select pg_temp.login(:'mika');
+select public.react_to_task(:'plants', 'heart', 'So green!', 5);
+select pg_temp.login(:'lucas');
+select public.undo_task(:'plants');
+reset role;
+select pg_temp.ok(
+  pg_temp.farm(:'hid') = :'before'::jsonb
+  and (select not hearted and bonus_points = 0 from public.tasks where id = :'plants')
+  and (select count(*) from public.events where household_id = :'hid' and kind = 'heart'
+       and payload ->> 'task_id' = :'plants') = 0,
+  'a bonus heart for an undone chore is taken back with it');
+
+-- Redoing a touch-up paid nothing, so undoing the redo takes nothing.
+select pg_temp.login(:'lucas');
+select public.complete_task(:'plants');
+select pg_temp.login(:'mika');
+select public.react_to_task(:'plants', 'heart', null, 5);
+select public.react_to_task(:'plants', 'touch_up', 'The fern too');
+reset role;
+select hearts as paid_hearts from public.pets where household_id = :'hid' \gset
+select pg_temp.login(:'lucas');
+select public.complete_task(:'plants');
+select public.undo_task(:'plants');
+reset role;
+select pg_temp.ok(
+  (select status = 'touch_up' and rewarded and hearted and completed_at is not null
+   from public.tasks where id = :'plants')
+  and (select hearts from public.pets where household_id = :'hid') = :paid_hearts,
+  'undoing a redone touch-up goes back to the touch-up and keeps the hearts');
+
+-- Hearts that are already spent cannot be taken back.
+select pg_temp.login(:'lucas');
+select public.complete_task(:'bed');
+reset role;
+update public.pets set hearts = 3 where household_id = :'hid';
+select pg_temp.login(:'lucas');
+select public.test_must_fail(
+  format('select public.undo_task(%L)', :'bed'), 'spent hearts cannot be undone');
+reset role;
+update public.pets set hearts = 300 where household_id = :'hid';
+update public.tasks set completed_at = completed_at - interval '1 day' where id = :'bed';
+select pg_temp.login(:'lucas');
+select public.test_must_fail(
+  format('select public.undo_task(%L)', :'bed'), 'yesterday''s work stays done');
+reset role;
+
+-- An evolution caused by the tap is undone with it, wish and all.
+update public.pets set specials_done = 7, xp = 1095 where household_id = :'hid';
+select pg_temp.login(:'mika');
+insert into public.tasks (household_id, kind, title, category, points, due_day, due_at)
+values (:'hid', 'special', 'Paint the fence', 'garden', 10, :'today', now()) returning id as fence \gset
+reset role;
+select pg_temp.farm(:'hid') as before \gset
+select count(*) as wishes_before from public.redemptions where household_id = :'hid' and cost = 0 \gset
+select pg_temp.login(:'lucas');
+select public.complete_task(:'fence');
+reset role;
+select pg_temp.ok(
+  (select stage = 2 and specials_done = 8 from public.pets where household_id = :'hid')
+  and (select count(*) from public.redemptions where household_id = :'hid' and cost = 0) = :wishes_before + 1,
+  'the eighth special at level 9 evolves Ita again');
+select pg_temp.login(:'lucas');
+select public.undo_task(:'fence');
+reset role;
+select pg_temp.ok(
+  pg_temp.farm(:'hid') = :'before'::jsonb
+  and (select count(*) from public.redemptions where household_id = :'hid' and cost = 0) = :wishes_before
+  and (select count(*) from public.redemptions where title like 'Evolution wish (Bloom)%') = 1
+  and (select count(*) from public.redemptions where title like 'Evolution wish (Farm Girl)%') = 0
+  and (select count(*) from public.events where household_id = :'hid'
+       and ((kind = 'evolution' and (payload ->> 'stage')::int = 2)
+         or (kind = 'level_up' and (payload ->> 'level')::int = 9))) = 0,
+  'undoing it un-evolves her and withdraws that wish (not an earlier one), the level-up and the announcement');
+select pg_temp.login(:'lucas');
+select public.complete_task(:'fence');
+select pg_temp.login(:'mika');
+select public.honor_redemption(id) from public.redemptions
+where cost = 0 and honored_at is null and title like 'Evolution wish (Farm Girl)%';
+select pg_temp.login(:'lucas');
+select public.test_must_fail(
+  format('select public.undo_task(%L)', :'fence'), 'an evolution whose wish was used stays');
+reset role;
+
+-- Time together is a chore now, so it is taken back like one.
+update public.pets set together = 40 where household_id = :'hid';
+select pg_temp.login(:'mika');
+insert into public.chores (household_id, title, category, points)
+values (:'hid', 'Board game night', 'together', 10) returning id as game_chore \gset
+reset role;
+select id as game from public.tasks where chore_id = :'game_chore' \gset
+select pg_temp.farm(:'hid') as before \gset
+select pg_temp.login(:'lucas');
+select public.complete_task(:'game');
+reset role;
+select pg_temp.ok(
+  (select together = 70 from public.pets where household_id = :'hid'), 'a Together chore fills Together');
+select pg_temp.login(:'lucas');
+select public.undo_task(:'game');
+reset role;
+select pg_temp.ok(pg_temp.farm(:'hid') = :'before'::jsonb, 'and undoing it empties it again');
 
 rollback;
 \echo ALL CHECKS PASSED

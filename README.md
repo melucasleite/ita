@@ -124,6 +124,9 @@ hat and jewellery stay. Either person can dress her.
 - **Surprise acts**: the caretaker logs something nice done unasked, and the
   keeper decides what it was worth.
 - **Photo proof**: attach a picture to a finished chore.
+- **Undo** for a slip of the thumb: a finished chore can be taken back the same
+  day, and the hearts, the need, the streak and even an evolution go back with
+  it.
 - **Send love**: a "thinking of you" from either phone to the other.
 - **Tap anything** (hearts, streak, a need, health, mood) for a plain
   explanation, worded for whoever is holding the phone.

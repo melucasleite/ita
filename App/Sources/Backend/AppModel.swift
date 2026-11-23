@@ -265,6 +265,21 @@ final class AppModel {
         return done
     }
 
+    /// A finished chore or special task can be taken back by the caretaker on the day it was done.
+    func canUndo(_ task: TaskItem) -> Bool {
+        !isKeeper && (task.kind == .chore || task.kind == .special) && task.isDone && isToday(task.completedAt)
+    }
+
+    /// Takes a completion back: its hearts and XP, and what it did for Ita and the streak.
+    @discardableResult
+    func undo(_ task: TaskItem) async -> Bool {
+        let undone = await attempt {
+            try await self.db.rpc("undo_task", params: ["p_task": task.id]).execute()
+        }
+        if undone { pendingCheer = false }
+        return undone
+    }
+
     @discardableResult
     func react(to task: TaskItem, _ reaction: String, note: String? = nil, bonus: Int = 5) async -> Bool {
         await attempt {

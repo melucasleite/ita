@@ -3,6 +3,7 @@
 Handy for watching the other phone update live.
 
     tools/dev/act.py caretaker complete "Tidy the living room"
+    tools/dev/act.py caretaker undo "Tidy the living room"
     tools/dev/act.py keeper love "Dinner at 7?"
     tools/dev/act.py keeper happiness 4 "Sunday pancakes"
 """
@@ -40,6 +41,9 @@ token = call("POST", "/auth/v1/token?grant_type=password",
 if action == "complete":
     task = call("GET", f"/rest/v1/tasks?select=id&status=neq.done&title=eq.{urllib.request.quote(text)}", token=token)[0]
     call("POST", "/rest/v1/rpc/complete_task", {"p_task": task["id"]}, token)
+elif action == "undo":
+    task = call("GET", f"/rest/v1/tasks?select=id&status=eq.done&title=eq.{urllib.request.quote(text)}", token=token)[0]
+    call("POST", "/rest/v1/rpc/undo_task", {"p_task": task["id"]}, token)
 elif action == "love":
     call("POST", "/rest/v1/rpc/send_love", {"p_message": text}, token)
 elif action == "happiness":

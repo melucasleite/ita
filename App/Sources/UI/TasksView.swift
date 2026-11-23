@@ -9,7 +9,14 @@ struct TasksView: View {
     @State private var awarding: TaskItem?
     @State private var photographing: TaskItem?
     @State private var viewing: TaskItem?
-    @State private var toast: String?
+    @State private var undoing: TaskItem?
+    @State private var toast: Toast?
+
+    /// The little message at the bottom. After a "Done" tap it carries an Undo button.
+    private struct Toast: Equatable {
+        var message: String
+        var undo: TaskItem?
+    }
 
     var body: some View {
         NavigationStack {
@@ -58,12 +65,18 @@ struct TasksView: View {
             .refreshable { await model.refresh() }
             .overlay(alignment: .bottom) {
                 if let toast {
-                    Text(toast)
-                        .font(.pixel(16, bold: true))
-                        .pixelPanel(fill: Color(hex: 0xFFE1E8), padding: 10)
-                        .fixedSize()
-                        .padding(.bottom, 12)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                    HStack(spacing: 12) {
+                        Text(toast.message).font(.pixel(16, bold: true))
+                        if let task = toast.undo {
+                            Button("Undo") { undo(task) }
+                                .buttonStyle(PixelButtonStyle(fill: Palette.wood, compact: true))
+                                .accessibilityLabel("Undo: \(task.title)")
+                        }
+                    }
+                    .pixelPanel(fill: Color(hex: 0xFFE1E8), padding: 10)
+                    .fixedSize()
+                    .padding(.bottom, 12)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
             .animation(.snappy, value: toast)
@@ -106,11 +119,23 @@ struct TasksView: View {
         .pixelPanel()
     }
 
-    private func show(_ message: String) {
-        toast = message
+    /// Shows a message for a moment. With `undo`, it stays a little longer and offers to take the tap back.
+    private func show(_ message: String, undo task: TaskItem? = nil) {
+        let shown = Toast(message: message, undo: task)
+        toast = shown
         Task {
-            try? await Task.sleep(for: .seconds(2.5))
-            if toast == message { toast = nil }
+            try? await Task.sleep(for: .seconds(task == nil ? 2.5 : 6))
+            if toast == shown { toast = nil }
+        }
+    }
+
+    private func undo(_ task: TaskItem) {
+        toast = nil
+        Task {
+            if await model.undo(task) {
+                Haptic.tap()
+                show("Undone. It's back on the list.")
+            }
         }
     }
 
@@ -144,6 +169,9 @@ struct TasksView: View {
                     Task { await model.delete(task) }
                 }
             }
+            if model.canUndo(task) {
+                Button("Undo", systemImage: "arrow.uturn.backward") { undoing = task }
+            }
         }
     }
 
@@ -160,6 +188,41 @@ struct TasksView: View {
         return "\(hearts) · \(due)"
     }
 
+    /// The caretaker's tick on a finished task. For anything finished today,
+    /// tapping it offers to take it back, in case "Done" was a slip.
+    @ViewBuilder
+    private func doneMark(_ task: TaskItem) -> some View {
+        let mark = Image(systemName: task.hearted ? "heart.fill" : "checkmark.circle.fill")
+            .font(.title2)
+            .foregroundStyle(task.hearted ? Palette.heart : Palette.leaf)
+        if model.canUndo(task) {
+            Button {
+                Haptic.tap()
+                undoing = task
+            } label: {
+                mark.contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Finished: \(task.title)")
+            .accessibilityHint("Offers to undo it")
+            // Asked from the tick itself, so the question points at the task it is about.
+            .confirmationDialog(
+                "Undo \u{201C}\(task.title)\u{201D}?",
+                isPresented: Binding(
+                    get: { undoing?.id == task.id },
+                    set: { if !$0, undoing?.id == task.id { undoing = nil } }),
+                titleVisibility: .visible
+            ) {
+                Button("Undo it", role: .destructive) { undo(task) }
+                Button("Keep it done", role: .cancel) {}
+            } message: {
+                Text("It goes back on your list, and what it earned goes back too.")
+            }
+        } else {
+            mark.accessibilityLabel("Finished: \(task.title)")
+        }
+    }
+
     @ViewBuilder
     private func action(_ task: TaskItem) -> some View {
         switch (task.kind, model.isKeeper) {
@@ -174,9 +237,7 @@ struct TasksView: View {
                             .foregroundStyle(Palette.inkSoft)
                     }
                     .accessibilityLabel(task.photoPath == nil ? "Add a photo of \(task.title)" : "See the photo of \(task.title)")
-                    Image(systemName: task.hearted ? "heart.fill" : "checkmark.circle.fill")
-                        .font(.title2)
-                        .foregroundStyle(task.hearted ? Palette.heart : Palette.leaf)
+                    doneMark(task)
                 }
             } else {
                 Button("Done") {
@@ -184,7 +245,11 @@ struct TasksView: View {
                         if await model.complete(task) {
                             Haptic.success()
                             Sound.shared.play(.done)
-                            show(task.rewarded ? "All touched up!" : "+\(task.points) ♥\u{FE0E}  Ita is happy!")
+                            // The task as it is now, so the toast can offer to take the tap back.
+                            let finished = model.tasks.first { $0.id == task.id }
+                            show(
+                                task.rewarded ? "All touched up!" : "+\(task.points) ♥\u{FE0E}  Ita is happy!",
+                                undo: finished.flatMap { model.canUndo($0) ? $0 : nil })
                         }
                     }
                 }
