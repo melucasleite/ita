@@ -5,6 +5,7 @@ struct TasksView: View {
     @Environment(AppModel.self) private var model
     @State private var adding = false
     @State private var managing = false
+    @State private var editing: Chore?
     @State private var reacting: TaskItem?
     @State private var awarding: TaskItem?
     @State private var photographing: TaskItem?
@@ -85,6 +86,7 @@ struct TasksView: View {
             .animation(.snappy, value: toast)
             .sheet(isPresented: $adding) { TaskEditor() }
             .sheet(isPresented: $managing) { RoutineView() }
+            .sheet(item: $editing) { TaskEditor(editing: $0) }
             .sheet(item: $reacting) { ReactSheet(task: $0) }
             .sheet(item: $awarding) { AwardSheet(task: $0) }
             .sheet(item: $viewing) { PhotoSheet(task: $0) }
@@ -173,6 +175,13 @@ struct TasksView: View {
         }
         .pixelPanel(fill: task.status == .touchUp ? Color(hex: 0xFFF0C9) : Palette.panel, padding: 10)
         .contextMenu {
+            // A chore on the list is one day of a routine chore; these change the routine itself.
+            if let chore = model.chore(behind: task) {
+                Button("Edit chore", systemImage: "pencil") { editing = chore }
+                Button("Remove chore", systemImage: "trash", role: .destructive) {
+                    Task { await model.delete(chore) }
+                }
+            }
             if model.isKeeper, !task.rewarded, task.kind != .chore {
                 Button("Remove", systemImage: "trash", role: .destructive) {
                     Task { await model.delete(task) }
@@ -480,7 +489,7 @@ struct AwardSheet: View {
 }
 
 /// Adds a routine chore or a special task; also edits a chore.
-/// The caretaker can add routine chores, and nothing else.
+/// The caretaker can add and edit routine chores, and nothing else.
 struct TaskEditor: View {
     enum Kind: String, CaseIterable, Identifiable {
         case routine = "Routine", special = "Special"
@@ -517,6 +526,9 @@ struct TaskEditor: View {
                             .pickerStyle(.segmented)
                         }
                         Text(blurb).font(.pixel(14)).foregroundStyle(Palette.inkSoft)
+                    } else if !model.isKeeper {
+                        Text("\(model.partnerName.capitalized) is told what you change, and has the last word on the hearts.")
+                            .font(.pixel(14)).foregroundStyle(Palette.inkSoft)
                     }
 
                     PixelField(title: placeholder, text: $title)
@@ -658,7 +670,8 @@ struct TaskEditor: View {
     }
 }
 
-/// The list of recurring chores. The keeper manages it; the caretaker can look.
+/// The list of recurring chores. Either person can edit, pause or remove one;
+/// the keeper is told about what the caretaker changes.
 struct RoutineView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -680,7 +693,7 @@ struct RoutineView: View {
                         ForEach(group.chores) { row($0) }
                     }
                     if !model.isKeeper, !model.chores.isEmpty {
-                        Text("\(model.partnerName.capitalized) can edit, pause or remove these.")
+                        Text("\(model.partnerName.capitalized) is told when you change or remove one.")
                             .font(.pixel(13)).foregroundStyle(Palette.inkSoft)
                     }
                 }
@@ -706,22 +719,20 @@ struct RoutineView: View {
                     .font(.pixel(14)).foregroundStyle(Palette.inkSoft)
             }
             Spacer()
-            if model.isKeeper {
-                Menu {
-                    Button("Edit", systemImage: "pencil") { editing = chore }
-                    Button(chore.active ? "Pause" : "Resume", systemImage: chore.active ? "pause" : "play") {
-                        var changed = chore
-                        changed.active.toggle()
-                        Task { await model.update(changed) }
-                    }
-                    Button("Delete", systemImage: "trash", role: .destructive) {
-                        Task { await model.delete(chore) }
-                    }
-                } label: {
-                    Image(systemName: "ellipsis.circle").font(.title3)
+            Menu {
+                Button("Edit", systemImage: "pencil") { editing = chore }
+                Button(chore.active ? "Pause" : "Resume", systemImage: chore.active ? "pause" : "play") {
+                    var changed = chore
+                    changed.active.toggle()
+                    Task { await model.update(changed) }
                 }
-                .accessibilityLabel("Options for \(chore.title)")
+                Button("Delete", systemImage: "trash", role: .destructive) {
+                    Task { await model.delete(chore) }
+                }
+            } label: {
+                Image(systemName: "ellipsis.circle").font(.title3)
             }
+            .accessibilityLabel("Options for \(chore.title)")
         }
         .pixelPanel(fill: chore.active ? Palette.panel : Palette.empty, padding: 10)
     }

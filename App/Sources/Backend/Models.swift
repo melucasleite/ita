@@ -282,6 +282,7 @@ struct FeedEvent: Codable, Identifiable, Equatable {
         case "need_low": "drop.fill"
         case "happiness": "camera.macro"
         case "streak_risk": "flame.fill"
+        case "chore_changed": "pencil"
         default: "leaf.fill"
         }
     }

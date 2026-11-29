@@ -95,13 +95,11 @@ insert into public.chores (household_id, title, category) values (:'hid', 'Sweep
 select public.test_must_fail(
   format($$insert into public.chores (household_id, title, category) values (%L, 'Nap', 'cozy')$$, :'other_hid'),
   'caretaker cannot add chores to another household');
-delete from public.chores;
 select public.test_must_fail($$update public.pets set hearts = 9999$$, 'caretaker cannot write hearts');
 select public.test_must_fail(
   $$insert into public.heart_ledger (household_id, delta, reason) select household_id, 500, 'gift' from public.pets$$,
   'caretaker cannot write the ledger');
 update public.tasks set points = 500;
-update public.chores set points = 100;
 select public.test_must_fail(
   format($$insert into public.tasks (household_id, kind, title, category, points, due_day, due_at)
            values (%L, 'special', 'Free points', 'cozy', 500, current_date, now())$$, :'hid'),
@@ -117,20 +115,15 @@ select pg_temp.ok(
      and title = 'Lucas added a chore: Sweep the porch') = 1,
   'the keeper is told about a chore the caretaker adds');
 select pg_temp.ok(
-  (select points from public.tasks where id = :'task') = 10
-  and (select points from public.chores where id = :'chore') = 10
-  and (select points from public.chores where title = 'Sweep the porch') = 10,
-  'caretaker edits to points are silently ignored, even on his own chore');
-select pg_temp.ok(
-  (select count(*) from public.chores where household_id = :'hid') = 2,
-  'caretaker cannot remove chores');
+  (select points from public.tasks where id = :'task') = 10,
+  'caretaker edits to a task''s points are silently ignored');
 
 select pg_temp.login(:'mika');
 update public.chores set points = 20 where title = 'Sweep the porch';
 reset role;
 select pg_temp.ok(
   (select points from public.tasks where title = 'Sweep the porch') = 20,
-  'the keeper decides what the caretaker''s chore is worth');
+  'the keeper has the last word on what the caretaker''s chore is worth');
 
 select pg_temp.login(:'other');
 select count(*) as seen_tasks from public.tasks \gset
@@ -334,11 +327,16 @@ select pg_temp.ok(
   (select health from public.farm_state where household_id = :'hid') = 80,
   'health is on-time chores over chores due (4 of 5)');
 
+-- The keeper's own changes to the routine are not announced to anyone.
+select pg_temp.login(:'mika');
 update public.chores set active = false where title = 'Tidy desk';
+reset role;
 select pg_temp.ok(
   (select count(*) from public.tasks where title = 'Tidy desk') = 0,
   'pausing a chore removes its open task');
+select pg_temp.login(:'mika');
 update public.chores set title = 'Do ALL the dishes' where id = :'chore';
+reset role;
 select pg_temp.ok(
   (select title from public.tasks where id = :'task') = 'Do the dishes',
   'renaming a chore leaves finished tasks alone');
@@ -662,6 +660,87 @@ select pg_temp.login(:'lucas');
 select public.undo_task(:'game');
 reset role;
 select pg_temp.ok(pg_temp.farm(:'hid') = :'before'::jsonb, 'and undoing it empties it again');
+
+------------------------------------------------------------------------------
+-- The caretaker changes the routine, and the keeper hears about it
+------------------------------------------------------------------------------
+select pg_temp.login(:'other');
+insert into public.chores (household_id, title, category) values (:'other_hid', 'Nap', 'cozy');
+select pg_temp.login(:'mika');
+insert into public.chores (household_id, title, category, points)
+values (:'hid', 'Fold the laundry', 'fresh', 10) returning id as laundry \gset
+update public.chores set points = 15 where id = :'laundry';
+reset role;
+delete from public.push_queue where kind = 'chore_changed';
+delete from public.events where kind = 'chore_changed';
+
+select pg_temp.login(:'lucas');
+update public.chores set title = 'Fold and put away the laundry', points = 30, due_time = '18:00'
+where id = :'laundry';
+reset role;
+select pg_temp.ok(
+  (select count(*) from public.tasks where chore_id = :'laundry' and due_day = :'today'
+     and title = 'Fold and put away the laundry' and points = 30) = 1,
+  'the caretaker can edit a chore, and today''s task follows');
+select pg_temp.ok(
+  (select count(*) from public.events where kind = 'chore_changed') = 1
+  and (select count(*) from public.events where kind = 'chore_changed' and recipient = 'keeper'
+     and title = 'Lucas changed a chore: Fold and put away the laundry'
+     and body like 'Now worth 30 hearts (it was 15).%') = 1,
+  'the keeper is told what changed, and her own edit before it stayed quiet');
+
+select pg_temp.login(:'lucas');
+update public.chores set active = false where id = :'laundry';
+reset role;
+select pg_temp.ok(
+  not exists (select 1 from public.tasks where chore_id = :'laundry')
+  and (select count(*) from public.events where kind = 'chore_changed'
+     and title = 'Lucas paused a chore: Fold and put away the laundry') = 1,
+  'the caretaker can pause a chore; it leaves the list and the keeper is told');
+
+select pg_temp.login(:'lucas');
+update public.chores set active = true where id = :'laundry';
+update public.chores set points = points where id = :'laundry';
+reset role;
+select pg_temp.ok(
+  (select count(*) from public.tasks where chore_id = :'laundry' and due_day = :'today' and status = 'open') = 1
+  and (select count(*) from public.events where kind = 'chore_changed'
+     and title = 'Lucas resumed a chore: Fold and put away the laundry') = 1,
+  'and resume it');
+select pg_temp.ok(
+  (select count(*) from public.events where kind = 'chore_changed') = 3,
+  'saving a chore without changing it says nothing');
+
+select pg_temp.login(:'lucas');
+update public.chores set points = 100 where household_id = :'other_hid';
+delete from public.chores where household_id = :'other_hid';
+select public.test_must_fail(
+  format('update public.chores set household_id = %L where id = %L', :'other_hid', :'laundry'),
+  'a chore cannot be handed to another household');
+select public.test_must_fail(
+  format('update public.chores set points = 500 where id = %L', :'laundry'),
+  'a chore still tops out at 100 hearts');
+delete from public.chores where id = :'laundry';
+reset role;
+select pg_temp.ok(
+  (select points from public.chores where household_id = :'other_hid' and title = 'Nap') = 10,
+  'another household''s chores can be neither edited nor removed');
+select pg_temp.ok(
+  not exists (select 1 from public.chores where id = :'laundry')
+  and not exists (select 1 from public.tasks where title = 'Fold and put away the laundry')
+  and (select count(*) from public.events where kind = 'chore_changed' and recipient = 'keeper'
+     and title = 'Lucas removed a chore: Fold and put away the laundry'
+     and body = 'It was worth 30 hearts.') = 1,
+  'the caretaker can remove a chore; its open task goes and the keeper is told');
+select pg_temp.ok(
+  (select count(*) from public.push_queue q where q.user_id = :'mika' and q.kind = 'chore_changed') = 1
+  and (select batch from public.push_queue q where q.user_id = :'mika' and q.kind = 'chore_changed') = 4
+  and (select title from public.push_queue q where q.user_id = :'mika' and q.kind = 'chore_changed')
+    = 'Lucas made 4 changes to the chores',
+  'four changes in a row reach the keeper as one notification');
+select pg_temp.ok(
+  not exists (select 1 from public.push_queue q where q.user_id = :'lucas' and q.kind = 'chore_changed'),
+  'and none of it comes back to the caretaker');
 
 rollback;
 \echo ALL CHECKS PASSED

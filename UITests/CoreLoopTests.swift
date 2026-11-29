@@ -212,6 +212,50 @@ final class CoreLoopTests: XCTestCase {
         XCTAssertFalse(app.buttons["React to Take out the trash"].exists)
     }
 
+    func testCaretakerEditsAndRemovesChores() {
+        var app = launch(as: "caretaker@mika.test", tab: 1)
+        XCTAssertTrue(app.buttons["Mark done: Tidy the living room"].waitForExistence(timeout: 15))
+
+        // Under Routine, the caretaker has the same menu as the keeper. He renames a chore.
+        app.buttons["Routine"].tap()
+        let options = app.buttons["Options for Tidy the living room"]
+        XCTAssertTrue(options.waitForExistence(timeout: 5))
+        options.tap()
+        let edit = app.buttons["Edit"]
+        XCTAssertTrue(edit.waitForExistence(timeout: 5))
+        snap("routine-caretaker")
+        edit.tap()
+        let title = app.textFields["Do the dishes"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        XCTAssertEqual(title.value as? String, "Tidy the living room")
+        XCTAssertTrue(
+            app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Mikaela is told what you change'"))
+                .firstMatch.exists)
+        // A tap at its right-hand end puts the cursor after the last word.
+        title.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        title.typeText(" and hall")
+        snap("edit-chore-caretaker")
+        app.buttons["Save"].tap()
+        XCTAssertTrue(app.buttons["Options for Tidy the living room and hall"].waitForExistence(timeout: 10))
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.buttons["Mark done: Tidy the living room and hall"].waitForExistence(timeout: 10))
+
+        // A long press on the to-do list reaches the same chore, here to remove one.
+        app.staticTexts["Water the plants"].press(forDuration: 1.2)
+        XCTAssertTrue(app.buttons["Edit chore"].waitForExistence(timeout: 5))
+        let remove = app.buttons["Remove chore"]
+        XCTAssertTrue(remove.exists)
+        snap("todo-chore-menu")
+        remove.tap()
+        XCTAssertTrue(app.buttons["Mark done: Water the plants"].waitForNonExistence(timeout: 10))
+        app.terminate()
+
+        // The keeper's list shows both changes.
+        app = launch(as: "keeper@mika.test", tab: 1)
+        XCTAssertTrue(app.staticTexts["Tidy the living room and hall"].waitForExistence(timeout: 15))
+        XCTAssertFalse(app.staticTexts["Water the plants"].exists)
+    }
+
     func testSignOutAndBackIn() {
         let app = launch(as: "caretaker@mika.test", tab: 3)
         let signOut = app.buttons["Sign out"]

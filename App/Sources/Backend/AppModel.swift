@@ -374,7 +374,13 @@ final class AppModel {
         return try? await db.storage.from("proofs").createSignedURL(path: path, expiresIn: 3600)
     }
 
-    // MARK: - Chores (either person adds; only the keeper edits, pauses or removes)
+    // MARK: - Chores (either person adds, edits, pauses or removes; the keeper is told what the caretaker does)
+
+    /// The routine chore that put this task on the list, if it is still there.
+    func chore(behind task: TaskItem) -> Chore? {
+        guard task.kind == .chore, let id = task.choreId else { return nil }
+        return chores.first { $0.id == id }
+    }
 
     @discardableResult
     func addChore(_ chore: NewChore) async -> Bool {

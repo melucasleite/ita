@@ -34,8 +34,9 @@ Two people share one farm. One is the **keeper**, who decides what needs doing.
 The other is the **caretaker**, who does it.
 
 1. The keeper writes the chores (daily, weekly or one-off), the special tasks
-   and the rewards, and sets what each is worth. The caretaker can add chores
-   too; the keeper can change them and has the last word on the hearts.
+   and the rewards, and sets what each is worth. The caretaker can add, edit,
+   pause and remove chores too; the keeper is told about each change and has
+   the last word on the hearts.
 2. The caretaker does a chore in real life and taps **Done**. Ita hops, the
    matching need fills up, and hearts land in the bank.
 3. The keeper can answer a finished chore with a bonus heart, a note
