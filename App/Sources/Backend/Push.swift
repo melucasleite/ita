@@ -67,8 +67,10 @@ struct NotificationPrefs: Codable, Equatable {
         case .keeper:
             return [
                 Group(title: "Finished chores", kinds: ["task_done"]),
-                Group(title: "Chores your partner adds or changes", kinds: ["new_chore", "chore_changed"]),
-                Group(title: "Surprises and redeemed rewards", kinds: ["surprise", "redeemed"]),
+                Group(
+                    title: "Chores and tasks your partner adds or changes",
+                    kinds: ["new_chore", "new_special", "chore_changed"]),
+                Group(title: "Surprises and rewards", kinds: ["surprise", "redeemed", "reward_removed"]),
                 Group(title: "Love notes", kinds: ["love"]),
                 shared,
             ]

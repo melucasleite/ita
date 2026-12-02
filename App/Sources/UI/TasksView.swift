@@ -6,6 +6,7 @@ struct TasksView: View {
     @State private var adding = false
     @State private var managing = false
     @State private var editing: Chore?
+    @State private var editingTask: TaskItem?
     @State private var reacting: TaskItem?
     @State private var awarding: TaskItem?
     @State private var photographing: TaskItem?
@@ -63,7 +64,7 @@ struct TasksView: View {
                     } label: {
                         Image(systemName: "plus.circle.fill")
                     }
-                    .accessibilityLabel(model.isKeeper ? "Add" : "Add a chore")
+                    .accessibilityLabel("Add")
                 }
             }
             .refreshable { await model.refresh() }
@@ -87,6 +88,7 @@ struct TasksView: View {
             .sheet(isPresented: $adding) { TaskEditor() }
             .sheet(isPresented: $managing) { RoutineView() }
             .sheet(item: $editing) { TaskEditor(editing: $0) }
+            .sheet(item: $editingTask) { TaskEditor(editingTask: $0) }
             .sheet(item: $reacting) { ReactSheet(task: $0) }
             .sheet(item: $awarding) { AwardSheet(task: $0) }
             .sheet(item: $viewing) { PhotoSheet(task: $0) }
@@ -181,6 +183,9 @@ struct TasksView: View {
                 Button("Remove chore", systemImage: "trash", role: .destructive) {
                     Task { await model.delete(chore) }
                 }
+            }
+            if model.canEdit(task) {
+                Button("Edit task", systemImage: "pencil") { editingTask = task }
             }
             if model.isKeeper, !task.rewarded, task.kind != .chore {
                 Button("Remove", systemImage: "trash", role: .destructive) {
@@ -488,8 +493,8 @@ struct AwardSheet: View {
     }
 }
 
-/// Adds a routine chore or a special task; also edits a chore.
-/// The caretaker can add and edit routine chores, and nothing else.
+/// Adds a routine chore or a special task; also edits a chore, or a special task that is still open.
+/// Either person can do all of it; the keeper is told what the caretaker adds or changes.
 struct TaskEditor: View {
     enum Kind: String, CaseIterable, Identifiable {
         case routine = "Routine", special = "Special"
@@ -499,6 +504,9 @@ struct TaskEditor: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     var editing: Chore?
+    var editingTask: TaskItem?
+
+    private var isEditing: Bool { editing != nil || editingTask != nil }
 
     @State private var kind: Kind = .routine
     @State private var title = ""
@@ -518,13 +526,11 @@ struct TaskEditor: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    if editing == nil {
-                        if model.isKeeper {
-                            Picker("", selection: $kind) {
-                                ForEach(Kind.allCases) { Text($0.rawValue).tag($0) }
-                            }
-                            .pickerStyle(.segmented)
+                    if !isEditing {
+                        Picker("", selection: $kind) {
+                            ForEach(Kind.allCases) { Text($0.rawValue).tag($0) }
                         }
+                        .pickerStyle(.segmented)
                         Text(blurb).font(.pixel(14)).foregroundStyle(Palette.inkSoft)
                     } else if !model.isKeeper {
                         Text("\(model.partnerName.capitalized) is told what you change, and has the last word on the hearts.")
@@ -563,7 +569,7 @@ struct TaskEditor: View {
                 .readableColumn()
             }
             .farmPage()
-            .navigationTitle(editing != nil ? "Edit chore" : model.isKeeper ? "New" : "New chore")
+            .navigationTitle(editing != nil ? "Edit chore" : editingTask != nil ? "Edit special task" : "New")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -581,7 +587,10 @@ struct TaskEditor: View {
             model.isKeeper
                 ? "Shows up on the to-do list on the days you choose."
                 : "Goes on your to-do list on the days you choose. \(model.partnerName.capitalized) can change it, and what it is worth."
-        case .special: "A one-off with bonus hearts. Special tasks are what make Ita evolve."
+        case .special:
+            model.isKeeper
+                ? "A one-off with bonus hearts. Special tasks are what make Ita evolve."
+                : "A one-off with bonus hearts. Special tasks are what make Ita evolve. \(model.partnerName.capitalized) is told, and can change it and what it is worth."
         }
     }
 
@@ -615,6 +624,15 @@ struct TaskEditor: View {
     }
 
     private func load() {
+        if let task = editingTask {
+            kind = .special
+            title = task.title
+            category = task.category
+            points = task.points
+            // An overdue task keeps its time of day and moves to today, the earliest day the picker offers.
+            date = max(task.dueAt, .now)
+            time = task.dueAt
+        }
         guard let editing else { return }
         kind = .routine
         title = editing.title
@@ -663,7 +681,11 @@ struct TaskEditor: View {
                     saved = false
                 }
             case .special:
-                saved = await model.addSpecialTask(title: name, category: category, points: points, due: due)
+                if let task = editingTask {
+                    saved = await model.update(task, title: name, category: category, points: points, due: due)
+                } else {
+                    saved = await model.addSpecialTask(title: name, category: category, points: points, due: due)
+                }
             }
             if saved { dismiss() }
         }

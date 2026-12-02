@@ -331,7 +331,7 @@ final class AppModel {
         }
     }
 
-    /// A one-off special task. Only the keeper can add one.
+    /// A one-off special task. Either person can add one; the keeper is told about the caretaker's.
     @discardableResult
     func addSpecialTask(title: String, category: NeedKind, points: Int, due: Date) async -> Bool {
         guard let household else { return false }
@@ -339,6 +339,20 @@ final class AppModel {
             householdId: household.id, kind: .special, title: title, category: category, points: points,
             dueDay: Day.string(due), dueAt: due)
         return await attempt { try await self.db.from("tasks").insert(task).execute() }
+    }
+
+    /// A special task can be changed, by either person, until it is finished.
+    func canEdit(_ task: TaskItem) -> Bool {
+        task.kind == .special && task.status == .open && !task.rewarded
+    }
+
+    @discardableResult
+    func update(_ task: TaskItem, title: String, category: NeedKind, points: Int, due: Date) async -> Bool {
+        let changes = TaskChanges(
+            title: title, category: category, points: points, dueDay: Day.string(due), dueAt: due)
+        return await attempt {
+            try await self.db.from("tasks").update(changes).eq("id", value: task.id).execute()
+        }
     }
 
     @discardableResult

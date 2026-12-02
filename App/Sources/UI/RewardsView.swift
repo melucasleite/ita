@@ -125,6 +125,15 @@ struct RewardsView: View {
                 Button("Redeem") { redeeming = reward }
                     .buttonStyle(PixelButtonStyle(fill: Palette.heart, compact: true))
                     .disabled(model.hearts < cost)
+                // The keeper is told when he removes one, and can add it again.
+                Menu {
+                    Button("Remove", systemImage: "trash", role: .destructive) {
+                        Task { await model.delete(reward) }
+                    }
+                } label: {
+                    Image(systemName: "ellipsis.circle").font(.title3)
+                }
+                .accessibilityLabel("Options for \(reward.title)")
             }
         }
         .pixelPanel(padding: 10)

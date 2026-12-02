@@ -275,7 +275,7 @@ struct FeedEvent: Codable, Identifiable, Equatable {
         case "evolution": "sparkles"
         case "touch_up": "paintbrush.fill"
         case "note": "text.bubble.fill"
-        case "surprise", "surprise_awarded": "gift.fill"
+        case "surprise", "surprise_awarded", "reward_removed": "gift.fill"
         case "redeemed", "honored": "ticket.fill"
         // Diary entries from before time together became a regular chore.
         case "together_done", "together_waiting", "new_together": "figure.2"
@@ -320,6 +320,21 @@ struct NewTask: Encodable {
     enum CodingKeys: String, CodingKey {
         case kind, title, category, points
         case householdId = "household_id"
+        case dueDay = "due_day"
+        case dueAt = "due_at"
+    }
+}
+
+/// What the editor may change on a special task that is still open.
+struct TaskChanges: Encodable {
+    let title: String
+    let category: NeedKind
+    let points: Int
+    let dueDay: String
+    let dueAt: Date
+
+    enum CodingKeys: String, CodingKey {
+        case title, category, points
         case dueDay = "due_day"
         case dueAt = "due_at"
     }
