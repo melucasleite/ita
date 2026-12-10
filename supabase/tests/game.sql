@@ -335,6 +335,14 @@ select pg_temp.ok(
   'an untouched reward goes back, with its diary line');
 select pg_temp.ok(
   (select sum(delta) from public.heart_ledger where household_id = :'hid') = 350, 'ledger still matches');
+-- Those test-only round trips lift Ita's level and drop it straight back, which
+-- the game itself never does outside an undo; clear the level-ups they left.
+delete from public.events
+where household_id = :'hid' and kind = 'level_up'
+  and (payload ->> 'level')::int > (select public.level_for_xp(xp) from public.pets where household_id = :'hid');
+delete from public.push_queue
+where kind = 'level_up'
+  and (payload ->> 'level')::int > (select public.level_for_xp(xp) from public.pets where household_id = :'hid');
 
 ------------------------------------------------------------------------------
 -- Time travel: decay, streaks, health
