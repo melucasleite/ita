@@ -150,27 +150,32 @@ struct GiftThumbnail: View {
     @State private var url: URL?
 
     var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 6).fill(.white)
-            if gift.status == .completed, gift.imagePath != nil {
-                AsyncImage(url: url) { image in
-                    image.resizable().scaledToFill()
-                } placeholder: {
-                    ProgressView()
-                }
-                .clipShape(RoundedRectangle(cornerRadius: 6))
-            } else if gift.status == .completed, let message = gift.message {
-                Text(message).font(.pixel(13)).foregroundStyle(Palette.ink)
-                    .padding(8).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            } else {
-                Image(systemName: gift.kind?.symbol ?? "gift.fill")
-                    .font(.system(size: 40))
-                    .foregroundStyle(Palette.heart)
+        // The white card sets the size; whatever goes on it is laid over it and
+        // cut to it, so a tall or wide picture can never push the card out.
+        RoundedRectangle(cornerRadius: 6).fill(.white)
+            .overlay { content }
+            .clipShape(RoundedRectangle(cornerRadius: 6))
+            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Palette.ink, lineWidth: 2))
+            .contentShape(RoundedRectangle(cornerRadius: 6))
+            .task(id: gift.imagePath) { url = await model.imageURL(for: gift) }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if gift.status == .completed, gift.imagePath != nil {
+            AsyncImage(url: url) { image in
+                image.resizable().scaledToFill()
+            } placeholder: {
+                ProgressView()
             }
-            RoundedRectangle(cornerRadius: 6).strokeBorder(Palette.ink, lineWidth: 2)
+        } else if gift.status == .completed, let message = gift.message {
+            Text(message).font(.pixel(13)).foregroundStyle(Palette.ink)
+                .padding(8).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        } else {
+            Image(systemName: gift.kind?.symbol ?? "gift.fill")
+                .font(.system(size: 40))
+                .foregroundStyle(Palette.heart)
         }
-        .clipped()
-        .task(id: gift.imagePath) { url = await model.imageURL(for: gift) }
     }
 }
 
