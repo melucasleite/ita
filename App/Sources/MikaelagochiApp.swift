@@ -69,7 +69,7 @@ struct MainTabs: View {
                 .tag(1)
             RewardsView()
                 .tabItem { Label("Rewards", systemImage: "gift.fill") }
-                .badge(model.isKeeper ? model.pendingCoupons.count : 0)
+                .badge(model.isKeeper ? model.giftsToGive : 0)
                 .tag(2)
             DiaryView()
                 .tabItem { Label("Diary", systemImage: "book.fill") }

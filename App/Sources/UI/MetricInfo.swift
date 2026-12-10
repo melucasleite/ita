@@ -13,13 +13,13 @@ struct MetricInfo: Equatable {
             title: "Hearts: \(count)",
             lines: role == .caretaker
                 ? [
-                    "You earn hearts for every finished chore and special task.",
-                    "Spend them in Rewards. Spending hearts never lowers Ita's level.",
+                    "You earn hearts for every finished chore and special task. They are never spent.",
+                    "Every 1,000 hearts unlocks a reward from \(partner), and so does every evolution.",
                     "\(partner.capitalized) can add bonus hearts for a job well done.",
                 ]
                 : [
                     "\(partner.capitalized) earns hearts for every finished chore and special task.",
-                    "They are spent on the rewards you offer, at the prices you set.",
+                    "Every 1,000 hearts unlocks a reward, and so does every evolution. You pick what each one is.",
                     "Tap the heart on a finished chore to add a bonus.",
                 ])
     }
@@ -142,7 +142,7 @@ struct MetricInfo: Equatable {
         } else {
             lines.append("She has reached her final form.")
         }
-        lines.append("Only special tasks count toward evolving, and each evolution comes with one free reward wish.")
+        lines.append("Only special tasks count toward evolving, and each evolution unlocks a reward.")
         return MetricInfo(title: "\(farm.name) the \(farm.stageValue.title)", lines: lines)
     }
 }
