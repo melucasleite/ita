@@ -231,8 +231,10 @@ select pg_temp.ok(
   (select specials_done = 3 and stage = 1 and xp = 315 from public.pets where household_id = :'hid'),
   'three specials at level 4 evolve Ita to Bloom');
 select pg_temp.ok(
-  (select count(*) from public.redemptions where household_id = :'hid' and cost = 0) = 1,
-  'evolution grants one free wish');
+  (select count(*) from public.gifts where household_id = :'hid' and source = 'stage' and threshold = 1
+     and kind is null and completed_at is null) = 1
+  and (select count(*) from public.events where household_id = :'hid' and kind = 'gift_unlocked') = 1,
+  'evolution unlocks a reward');
 select pg_temp.ok(
   (select count(*) from public.events where household_id = :'hid' and kind = 'evolution') = 1
   and (select count(*) from public.events where household_id = :'hid' and kind = 'level_up') = 3,
@@ -272,33 +274,75 @@ select pg_temp.ok(
   (select hearts = 350 from public.pets where household_id = :'hid'), 'the keeper decides what a surprise is worth');
 
 ------------------------------------------------------------------------------
--- Rewards
+-- Rewards: hearts only count up, and a reward unlocks every 1,000 of them
 ------------------------------------------------------------------------------
-select pg_temp.login(:'mika');
-insert into public.rewards (household_id, title, cost) values (:'hid', 'Pick the movie', 50) returning id as movie \gset
-insert into public.rewards (household_id, title, cost) values (:'hid', 'Weekend away', 5000) returning id as trip \gset
 select pg_temp.login(:'lucas');
-insert into public.rewards (household_id, title, suggested_by) values (:'hid', 'Game night', :'lucas') returning id as wish \gset
 select public.test_must_fail(
-  format($$insert into public.rewards (household_id, title, cost, suggested_by) values (%L, 'Cheap trip', 1, %L)$$, :'hid', :'lucas'),
-  'caretaker cannot set a price');
-update public.rewards set cost = 1;
-select public.test_must_fail(format('select public.redeem_reward(%L)', :'wish'), 'unpriced wishes cannot be redeemed');
-select public.test_must_fail(format('select public.redeem_reward(%L)', :'trip'), 'cannot redeem without enough hearts');
-select public.redeem_reward(:'movie') as coupon \gset
-select public.test_must_fail(format('select public.honor_redemption(%L)', :'coupon'), 'caretaker cannot honor his own coupon');
+  format('select public.redeem_reward(%L)', gen_random_uuid()), 'hearts can no longer be spent');
+reset role;
+select private.award(:'hid', 700, 'cozy', null, 'test', false);
+select pg_temp.ok(
+  (select count(*) from public.gifts where household_id = :'hid' and source = 'hearts') = 1
+  and (select count(*) from public.events where household_id = :'hid' and kind = 'gift_unlocked'
+       and title = 'A reward unlocked at 1,000 hearts!' and body like 'Mikaela picks what it is:%') = 1,
+  'a reward unlocks at 1,000 hearts, and both phones hear about it');
+select id as gift from public.gifts where household_id = :'hid' and source = 'hearts' and threshold = 1000 \gset
+
+select pg_temp.login(:'lucas');
+select public.test_must_fail(
+  format($$select public.save_gift(%L, 'message', 'Hi', 'Hi', null, true)$$, :'gift'), 'only the keeper picks a reward');
+select pg_temp.login(:'other');
+select public.test_must_fail(
+  format($$select public.save_gift(%L, 'message', 'Hi', 'Hi', null, true)$$, :'gift'), 'another household cannot touch it');
 select pg_temp.login(:'mika');
-select public.test_must_fail(format('select public.redeem_reward(%L)', :'movie'), 'keeper cannot redeem');
-select public.honor_redemption(:'coupon');
-select public.test_must_fail(format('select public.honor_redemption(%L)', :'coupon'), 'a coupon is honored once');
+select public.test_must_fail(
+  format($$select public.save_gift(%L, 'message', 'Note', '  ', null, true)$$, :'gift'), 'a message needs words');
+select public.test_must_fail(
+  format($$select public.save_gift(%L, 'photo', 'Us', null, null, true)$$, :'gift'), 'a photo needs a picture');
+select public.test_must_fail(
+  format($$select public.save_gift(%L, 'photo', 'Us', null, %L, true)$$, :'gift', :'other_hid' || '/x.jpg'),
+  'the picture must be in her own household''s folder');
+select public.test_must_fail(
+  format($$select public.save_gift(%L, 'song', 'Us', null, null, false)$$, :'gift'), 'only a photo, doodle or message');
+select public.save_gift(:'gift', 'doodle', 'Us two', null, null, false);
 reset role;
 select pg_temp.ok(
-  (select hearts = 300 and xp = 350 from public.pets where household_id = :'hid'),
-  'redeeming spends hearts but never XP');
+  (select kind = 'doodle' and title = 'Us two' and completed_at is null from public.gifts where id = :'gift')
+  and not exists (select 1 from public.events where kind = 'gift_given'),
+  'she can pick now and give it later');
+select pg_temp.login(:'mika');
+select public.save_gift(:'gift', 'doodle', 'Us two', null, :'hid' || '/us.png', true);
+select public.save_gift(:'gift', 'message', 'A note', 'Thank you for everything', null, true);
+reset role;
 select pg_temp.ok(
-  (select cost from public.rewards where id = :'movie') = 50, 'caretaker price edits are ignored');
+  (select kind = 'message' and message = 'Thank you for everything' and image_path is null
+     and completed_at is not null from public.gifts where id = :'gift')
+  and (select count(*) from public.events where kind = 'gift_given' and recipient = 'caretaker'
+       and title = 'Mikaela gave you a reward: Us two') = 1,
+  'she gives it, can edit it afterwards, and he hears about it once');
+
+-- Hearts going back down takes back only rewards she has not touched.
+select private.award(:'hid', -700, 'cozy', null, 'test', false);
 select pg_temp.ok(
-  (select sum(delta) from public.heart_ledger where household_id = :'hid') = 300, 'ledger still matches');
+  exists (select 1 from public.gifts where id = :'gift')
+  and (select hearts = 350 and xp = 350 from public.pets where household_id = :'hid'),
+  'a reward she has given stays');
+select private.award(:'hid', 1700, 'cozy', null, 'test', false);
+select private.award(:'hid', -1700, 'cozy', null, 'test', false);
+select pg_temp.ok(
+  not exists (select 1 from public.gifts where household_id = :'hid' and source = 'hearts' and threshold = 2000)
+  and not exists (select 1 from public.events where kind = 'gift_unlocked' and title like '%2,000%'),
+  'an untouched reward goes back, with its diary line');
+select pg_temp.ok(
+  (select sum(delta) from public.heart_ledger where household_id = :'hid') = 350, 'ledger still matches');
+-- Those test-only round trips lift Ita's level and drop it straight back, which
+-- the game itself never does outside an undo; clear the level-ups they left.
+delete from public.events
+where household_id = :'hid' and kind = 'level_up'
+  and (payload ->> 'level')::int > (select public.level_for_xp(xp) from public.pets where household_id = :'hid');
+delete from public.push_queue
+where kind = 'level_up'
+  and (payload ->> 'level')::int > (select public.level_for_xp(xp) from public.pets where household_id = :'hid');
 
 ------------------------------------------------------------------------------
 -- Time travel: decay, streaks, health
@@ -598,58 +642,53 @@ select pg_temp.ok(
   and (select hearts from public.pets where household_id = :'hid') = :paid_hearts,
   'undoing a redone touch-up goes back to the touch-up and keeps the hearts');
 
--- Hearts that are already spent cannot be taken back.
 select pg_temp.login(:'lucas');
 select public.complete_task(:'bed');
 reset role;
-update public.pets set hearts = 3 where household_id = :'hid';
-select pg_temp.login(:'lucas');
-select public.test_must_fail(
-  format('select public.undo_task(%L)', :'bed'), 'spent hearts cannot be undone');
-reset role;
-update public.pets set hearts = 300 where household_id = :'hid';
 update public.tasks set completed_at = completed_at - interval '1 day' where id = :'bed';
 select pg_temp.login(:'lucas');
 select public.test_must_fail(
   format('select public.undo_task(%L)', :'bed'), 'yesterday''s work stays done');
 reset role;
 
--- An evolution caused by the tap is undone with it, wish and all.
+-- An evolution caused by the tap is undone with it, and so is its reward if she has not picked it.
 update public.pets set specials_done = 7, xp = 1095 where household_id = :'hid';
 select pg_temp.login(:'mika');
 insert into public.tasks (household_id, kind, title, category, points, due_day, due_at)
 values (:'hid', 'special', 'Paint the fence', 'garden', 10, :'today', now()) returning id as fence \gset
 reset role;
 select pg_temp.farm(:'hid') as before \gset
-select count(*) as wishes_before from public.redemptions where household_id = :'hid' and cost = 0 \gset
 select pg_temp.login(:'lucas');
 select public.complete_task(:'fence');
 reset role;
 select pg_temp.ok(
   (select stage = 2 and specials_done = 8 from public.pets where household_id = :'hid')
-  and (select count(*) from public.redemptions where household_id = :'hid' and cost = 0) = :wishes_before + 1,
-  'the eighth special at level 9 evolves Ita again');
+  and exists (select 1 from public.gifts where household_id = :'hid' and source = 'stage' and threshold = 2),
+  'the eighth special at level 9 evolves Ita again, and unlocks a reward');
 select pg_temp.login(:'lucas');
 select public.undo_task(:'fence');
 reset role;
 select pg_temp.ok(
   pg_temp.farm(:'hid') = :'before'::jsonb
-  and (select count(*) from public.redemptions where household_id = :'hid' and cost = 0) = :wishes_before
-  and (select count(*) from public.redemptions where title like 'Evolution wish (Bloom)%') = 1
-  and (select count(*) from public.redemptions where title like 'Evolution wish (Farm Girl)%') = 0
+  and exists (select 1 from public.gifts where household_id = :'hid' and source = 'stage' and threshold = 1)
+  and not exists (select 1 from public.gifts where household_id = :'hid' and source = 'stage' and threshold = 2)
   and (select count(*) from public.events where household_id = :'hid'
        and ((kind = 'evolution' and (payload ->> 'stage')::int = 2)
-         or (kind = 'level_up' and (payload ->> 'level')::int = 9))) = 0,
-  'undoing it un-evolves her and withdraws that wish (not an earlier one), the level-up and the announcement');
+         or (kind = 'level_up' and (payload ->> 'level')::int = 9)
+         or (kind = 'gift_unlocked' and title like '%Farm Girl%'))) = 0,
+  'undoing it un-evolves her and withdraws that reward (not an earlier one), the level-up and the announcements');
 select pg_temp.login(:'lucas');
 select public.complete_task(:'fence');
 select pg_temp.login(:'mika');
-select public.honor_redemption(id) from public.redemptions
-where cost = 0 and honored_at is null and title like 'Evolution wish (Farm Girl)%';
+select public.save_gift(id, 'photo', null, null, null, false) from public.gifts
+where household_id = :'hid' and source = 'stage' and threshold = 2;
 select pg_temp.login(:'lucas');
-select public.test_must_fail(
-  format('select public.undo_task(%L)', :'fence'), 'an evolution whose wish was used stays');
+select public.undo_task(:'fence');
 reset role;
+select pg_temp.ok(
+  (select stage = 1 from public.pets where household_id = :'hid')
+  and exists (select 1 from public.gifts where household_id = :'hid' and source = 'stage' and threshold = 2),
+  'the undo still goes through, and a reward she already picked stays');
 
 -- Time together is a chore now, so it is taken back like one.
 update public.pets set together = 40 where household_id = :'hid';
@@ -847,57 +886,6 @@ select pg_temp.ok(
 select pg_temp.ok(
   (select count(*) from public.events where kind = 'chore_changed') = 2,
   'finishing a task is not announced as a change');
-
-------------------------------------------------------------------------------
--- The caretaker removes rewards, and the keeper hears about it
-------------------------------------------------------------------------------
-select pg_temp.login(:'other');
-insert into public.rewards (household_id, title, suggested_by) values (:'other_hid', 'Their wish', :'other');
-select pg_temp.login(:'mika');
-insert into public.rewards (household_id, title, cost) values (:'hid', 'Breakfast in bed', 20) returning id as breakfast \gset
-insert into public.rewards (household_id, title, cost) values (:'hid', 'Spa day', 400) returning id as spa \gset
-insert into public.rewards (household_id, title, cost) values (:'hid', 'Old idea', 30) returning id as old_idea \gset
-delete from public.rewards where id = :'old_idea';
-select pg_temp.login(:'lucas');
-insert into public.rewards (household_id, title, suggested_by) values (:'hid', 'Lazy Sunday', :'lucas') returning id as lazy \gset
-select public.redeem_reward(:'breakfast') as breakfast_coupon \gset
-reset role;
-select pg_temp.farm(:'hid') as before \gset
-
-select pg_temp.login(:'lucas');
-delete from public.rewards where id in (:'breakfast', :'lazy');
-delete from public.rewards where household_id = :'other_hid';
-update public.rewards set cost = 1 where id = :'spa';
-select public.test_must_fail(
-  format($$insert into public.rewards (household_id, title, cost) values (%L, 'Free trip', 1)$$, :'hid'),
-  'adding a priced reward is still the keeper''s');
-reset role;
-select pg_temp.ok(
-  not exists (select 1 from public.rewards where id in (:'breakfast', :'lazy')),
-  'the caretaker can remove a reward from the catalog, and still withdraw his own wish');
-select pg_temp.ok(
-  (select count(*) from public.events where kind = 'reward_removed') = 1
-  and (select count(*) from public.events where kind = 'reward_removed' and recipient = 'keeper'
-     and title = 'Lucas removed a reward: Breakfast in bed' and body like 'It cost 20 hearts.%') = 1
-  and (select count(*) from public.push_queue q where q.user_id = :'mika' and q.kind = 'reward_removed') = 1
-  and not exists (select 1 from public.push_queue q where q.user_id = :'lucas' and q.kind = 'reward_removed'),
-  'the keeper is told about the reward; his wish, and what she removes herself, say nothing');
-select pg_temp.ok(
-  (select title = 'Breakfast in bed' and cost = 20 and reward_id is null and honored_at is null
-   from public.redemptions where id = :'breakfast_coupon')
-  and pg_temp.farm(:'hid') = :'before'::jsonb,
-  'a coupon already redeemed outlives its reward, and no hearts move');
-select pg_temp.ok(
-  (select cost from public.rewards where id = :'spa') = 400
-  and exists (select 1 from public.rewards where household_id = :'other_hid' and title = 'Their wish'),
-  'prices and another household''s rewards stay out of reach');
-select pg_temp.login(:'mika');
-select public.honor_redemption(:'breakfast_coupon');
-reset role;
-select pg_temp.ok(
-  (select honored_at is not null from public.redemptions where id = :'breakfast_coupon'),
-  'and the keeper can still honor it');
-
 
 -- Chore order --------------------------------------------------------------
 select pg_temp.login(:'mika');

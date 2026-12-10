@@ -52,7 +52,7 @@ struct NotificationPrefs: Codable, Equatable {
     }
 
     static func groups(for role: Role) -> [Group] {
-        let shared = Group(title: "Milestones", kinds: ["level_up", "evolution", "joined"])
+        let shared = Group(title: "Milestones", kinds: ["level_up", "evolution", "gift_unlocked", "joined"])
         switch role {
         case .caretaker:
             return [
@@ -60,7 +60,7 @@ struct NotificationPrefs: Codable, Equatable {
                 Group(title: "Reminders from Ita", kinds: ["due_soon", "need_low", "streak_risk"]),
                 Group(
                     title: "Hearts, notes and rewards",
-                    kinds: ["heart", "note", "touch_up", "surprise_awarded", "honored", "love"]),
+                    kinds: ["heart", "note", "touch_up", "surprise_awarded", "honored", "love", "gift_given"]),
                 Group(title: "How your partner is feeling", kinds: ["happiness"]),
                 shared,
             ]
@@ -70,7 +70,7 @@ struct NotificationPrefs: Codable, Equatable {
                 Group(
                     title: "Chores and tasks your partner adds or changes",
                     kinds: ["new_chore", "new_special", "chore_changed"]),
-                Group(title: "Surprises and rewards", kinds: ["surprise", "redeemed", "reward_removed"]),
+                Group(title: "Surprise acts", kinds: ["surprise"]),
                 Group(title: "Love notes", kinds: ["love"]),
                 shared,
             ]

@@ -58,21 +58,15 @@ final class CoreLoopTests: XCTestCase {
         sendHeart.tap()
         XCTAssertTrue(sendHeart.waitForNonExistence(timeout: 10))
 
-        // The bonus lands, and the caretaker can now afford a reward.
-        app.terminate()
-        app = launch(as: "caretaker@mika.test", tab: 2)
-        let redeemButtons = app.buttons.matching(identifier: "Redeem")
-        XCTAssertTrue(redeemButtons.firstMatch.waitForExistence(timeout: 15))
-        let before = redeemButtons.count
-        redeemButtons.firstMatch.tap()
-        // The confirmation adds one more "Redeem" button; it is the last in the hierarchy.
-        let appeared = expectation(for: NSPredicate(format: "count == %d", before + 1), evaluatedWith: redeemButtons)
-        wait(for: [appeared], timeout: 5)
-        redeemButtons.element(boundBy: before).tap()
-        XCTAssertTrue(app.staticTexts["YOUR COUPONS"].waitForExistence(timeout: 10))
+        // The bonus lands, and hearts only ever count up: the gallery shows the next reward.
         app.terminate()
         app = launch(as: "caretaker@mika.test", tab: 0)
-        XCTAssertEqual(hearts(app), "15 hearts")
+        XCTAssertEqual(hearts(app), "25 hearts")
+        app.terminate()
+        app = launch(as: "caretaker@mika.test", tab: 2)
+        XCTAssertTrue(app.staticTexts["COMING UP"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["1,000 hearts"].exists)
+        XCTAssertFalse(app.buttons["Redeem"].exists)
     }
 
     func testTappingAMetricExplainsIt() {
@@ -98,7 +92,7 @@ final class CoreLoopTests: XCTestCase {
         XCTAssertTrue(chip.waitForExistence(timeout: 15))
         chip.tap()
         XCTAssertTrue(
-            app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Spend them in Rewards'")).firstMatch
+            app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'They are never spent'")).firstMatch
                 .waitForExistence(timeout: 5))
     }
 
@@ -309,27 +303,6 @@ final class CoreLoopTests: XCTestCase {
         his.press(forDuration: 1.2)
         XCTAssertTrue(app.buttons["Edit task"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Remove"].exists)
-    }
-
-    func testCaretakerRemovesAReward() {
-        var app = launch(as: "caretaker@mika.test", tab: 2)
-        let options = app.buttons["Options for Sleep-in Saturday"]
-        XCTAssertTrue(options.waitForExistence(timeout: 15))
-        options.tap()
-        let remove = app.buttons["Remove"]
-        XCTAssertTrue(remove.waitForExistence(timeout: 5))
-        snap("reward-menu-caretaker")
-        remove.tap()
-        XCTAssertTrue(app.staticTexts["Sleep-in Saturday"].waitForNonExistence(timeout: 10))
-        // The others are untouched, and his own wish can still be withdrawn.
-        XCTAssertTrue(app.staticTexts["Pick the movie"].exists)
-        XCTAssertTrue(app.buttons["Withdraw Guilt-free game night"].exists)
-        app.terminate()
-
-        // It is gone from the keeper's catalog too.
-        app = launch(as: "keeper@mika.test", tab: 2)
-        XCTAssertTrue(app.staticTexts["Pick the movie"].waitForExistence(timeout: 15))
-        XCTAssertFalse(app.staticTexts["Sleep-in Saturday"].exists)
     }
 
     func testSignOutAndBackIn() {
