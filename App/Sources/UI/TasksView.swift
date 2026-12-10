@@ -5,11 +5,20 @@ struct TasksView: View {
     @Environment(AppModel.self) private var model
     @State private var adding = false
     @State private var managing = false
+    @State private var editing: Chore?
+    @State private var editingTask: TaskItem?
     @State private var reacting: TaskItem?
     @State private var awarding: TaskItem?
     @State private var photographing: TaskItem?
     @State private var viewing: TaskItem?
-    @State private var toast: String?
+    @State private var undoing: TaskItem?
+    @State private var toast: Toast?
+
+    /// The little message at the bottom. After a "Done" tap it carries an Undo button.
+    private struct Toast: Equatable {
+        var message: String
+        var undo: TaskItem?
+    }
 
     var body: some View {
         NavigationStack {
@@ -24,16 +33,15 @@ struct TasksView: View {
                     if model.todaysChores.isEmpty {
                         emptyToday
                     } else {
-                        ForEach(model.todaysChores) { row($0) }
+                        ForEach(model.todaysChoresByCategory, id: \.category) { group in
+                            CategoryHeader(category: group.category, detail: progress(group.tasks))
+                            ForEach(group.tasks) { row($0) }
+                        }
                     }
 
                     if !model.specialTasks.isEmpty {
                         SectionTitle("Special tasks")
                         ForEach(model.specialTasks) { row($0) }
-                    }
-                    if !model.togetherQuests.isEmpty {
-                        SectionTitle("Time together")
-                        ForEach(model.togetherQuests) { row($0) }
                     }
                     if !model.isKeeper, !model.surpriseActs.isEmpty {
                         SectionTitle("Your surprises")
@@ -47,34 +55,40 @@ struct TasksView: View {
             .navigationTitle(model.isKeeper ? "Chores" : "To-do")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                if model.isKeeper {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button("Routine") { managing = true }
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Routine") { managing = true }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        adding = true
+                    } label: {
+                        Image(systemName: "plus.circle.fill")
                     }
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button {
-                            adding = true
-                        } label: {
-                            Image(systemName: "plus.circle.fill")
-                        }
-                        .accessibilityLabel("Add")
-                    }
+                    .accessibilityLabel("Add")
                 }
             }
             .refreshable { await model.refresh() }
             .overlay(alignment: .bottom) {
                 if let toast {
-                    Text(toast)
-                        .font(.pixel(16, bold: true))
-                        .pixelPanel(fill: Color(hex: 0xFFE1E8), padding: 10)
-                        .fixedSize()
-                        .padding(.bottom, 12)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                    HStack(spacing: 12) {
+                        Text(toast.message).font(.pixel(16, bold: true))
+                        if let task = toast.undo {
+                            Button("Undo") { undo(task) }
+                                .buttonStyle(PixelButtonStyle(fill: Palette.wood, compact: true))
+                                .accessibilityLabel("Undo: \(task.title)")
+                        }
+                    }
+                    .pixelPanel(fill: Color(hex: 0xFFE1E8), padding: 10)
+                    .fixedSize()
+                    .padding(.bottom, 12)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
             .animation(.snappy, value: toast)
             .sheet(isPresented: $adding) { TaskEditor() }
             .sheet(isPresented: $managing) { RoutineView() }
+            .sheet(item: $editing) { TaskEditor(editing: $0) }
+            .sheet(item: $editingTask) { TaskEditor(editingTask: $0) }
             .sheet(item: $reacting) { ReactSheet(task: $0) }
             .sheet(item: $awarding) { AwardSheet(task: $0) }
             .sheet(item: $viewing) { PhotoSheet(task: $0) }
@@ -105,18 +119,36 @@ struct TasksView: View {
                 }
             } else {
                 Text("Nothing to do today").font(.pixel(18, bold: true))
-                Text("\(model.partnerName.capitalized) hasn't set any chores for today. Enjoy it.")
+                Text("No chores are set for today. Enjoy it, or add one with +.")
                     .font(.pixel(15)).foregroundStyle(Palette.inkSoft)
             }
         }
         .pixelPanel()
     }
 
-    private func show(_ message: String) {
-        toast = message
+    /// How far along a group is, for the right of its heading.
+    private func progress(_ tasks: [TaskItem]) -> String {
+        let done = tasks.filter(\.isDone).count
+        return done == tasks.count ? "all done" : "\(done) of \(tasks.count) done"
+    }
+
+    /// Shows a message for a moment. With `undo`, it stays a little longer and offers to take the tap back.
+    private func show(_ message: String, undo task: TaskItem? = nil) {
+        let shown = Toast(message: message, undo: task)
+        toast = shown
         Task {
-            try? await Task.sleep(for: .seconds(2.5))
-            if toast == message { toast = nil }
+            try? await Task.sleep(for: .seconds(task == nil ? 2.5 : 6))
+            if toast == shown { toast = nil }
+        }
+    }
+
+    private func undo(_ task: TaskItem) {
+        toast = nil
+        Task {
+            if await model.undo(task) {
+                Haptic.tap()
+                show("Undone. It's back on the list.")
+            }
         }
     }
 
@@ -145,10 +177,23 @@ struct TasksView: View {
         }
         .pixelPanel(fill: task.status == .touchUp ? Color(hex: 0xFFF0C9) : Palette.panel, padding: 10)
         .contextMenu {
+            // A chore on the list is one day of a routine chore; these change the routine itself.
+            if let chore = model.chore(behind: task) {
+                Button("Edit chore", systemImage: "pencil") { editing = chore }
+                Button("Remove chore", systemImage: "trash", role: .destructive) {
+                    Task { await model.delete(chore) }
+                }
+            }
+            if model.canEdit(task) {
+                Button("Edit task", systemImage: "pencil") { editingTask = task }
+            }
             if model.isKeeper, !task.rewarded, task.kind != .chore {
                 Button("Remove", systemImage: "trash", role: .destructive) {
                     Task { await model.delete(task) }
                 }
+            }
+            if model.canUndo(task) {
+                Button("Undo", systemImage: "arrow.uturn.backward") { undoing = task }
             }
         }
     }
@@ -159,12 +204,6 @@ struct TasksView: View {
         if task.isDone, let done = task.completedAt {
             return "\(hearts) · done \(done.formatted(date: .omitted, time: .shortened))"
         }
-        if task.kind == .together {
-            let mine = task.confirmed(by: model.role)
-            let theirs = task.confirmed(by: model.isKeeper ? .caretaker : .keeper)
-            if mine { return "\(hearts) · waiting for \(model.partnerName)" }
-            if theirs { return "\(hearts) · \(model.partnerName) says you did it" }
-        }
         let due =
             task.dueDay == model.today
             ? "by \(task.dueAt.formatted(date: .omitted, time: .shortened))"
@@ -172,22 +211,44 @@ struct TasksView: View {
         return "\(hearts) · \(due)"
     }
 
+    /// The caretaker's tick on a finished task. For anything finished today,
+    /// tapping it offers to take it back, in case "Done" was a slip.
+    @ViewBuilder
+    private func doneMark(_ task: TaskItem) -> some View {
+        let mark = Image(systemName: task.hearted ? "heart.fill" : "checkmark.circle.fill")
+            .font(.title2)
+            .foregroundStyle(task.hearted ? Palette.heart : Palette.leaf)
+        if model.canUndo(task) {
+            Button {
+                Haptic.tap()
+                undoing = task
+            } label: {
+                mark.contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Finished: \(task.title)")
+            .accessibilityHint("Offers to undo it")
+            // Asked from the tick itself, so the question points at the task it is about.
+            .confirmationDialog(
+                "Undo \u{201C}\(task.title)\u{201D}?",
+                isPresented: Binding(
+                    get: { undoing?.id == task.id },
+                    set: { if !$0, undoing?.id == task.id { undoing = nil } }),
+                titleVisibility: .visible
+            ) {
+                Button("Undo it", role: .destructive) { undo(task) }
+                Button("Keep it done", role: .cancel) {}
+            } message: {
+                Text("It goes back on your list, and what it earned goes back too.")
+            }
+        } else {
+            mark.accessibilityLabel("Finished: \(task.title)")
+        }
+    }
+
     @ViewBuilder
     private func action(_ task: TaskItem) -> some View {
         switch (task.kind, model.isKeeper) {
-        case (.together, _) where !task.isDone && !task.confirmed(by: model.role):
-            Button("We did it") {
-                Task {
-                    if await model.confirmTogether(task) {
-                        Haptic.success()
-                        Sound.shared.play(.heart)
-                        show("Lovely. Ita approves.")
-                    }
-                }
-            }
-            .buttonStyle(PixelButtonStyle(fill: Palette.heart, compact: true))
-            .accessibilityLabel("We did it: \(task.title)")
-
         case (.chore, false), (.special, false):
             if task.isDone {
                 HStack(spacing: 10) {
@@ -199,9 +260,7 @@ struct TasksView: View {
                             .foregroundStyle(Palette.inkSoft)
                     }
                     .accessibilityLabel(task.photoPath == nil ? "Add a photo of \(task.title)" : "See the photo of \(task.title)")
-                    Image(systemName: task.hearted ? "heart.fill" : "checkmark.circle.fill")
-                        .font(.title2)
-                        .foregroundStyle(task.hearted ? Palette.heart : Palette.leaf)
+                    doneMark(task)
                 }
             } else {
                 Button("Done") {
@@ -209,7 +268,11 @@ struct TasksView: View {
                         if await model.complete(task) {
                             Haptic.success()
                             Sound.shared.play(.done)
-                            show(task.rewarded ? "All touched up!" : "+\(task.points) ♥\u{FE0E}  Ita is happy!")
+                            // The task as it is now, so the toast can offer to take the tap back.
+                            let finished = model.tasks.first { $0.id == task.id }
+                            show(
+                                task.rewarded ? "All touched up!" : "+\(task.points) ♥\u{FE0E}  Ita is happy!",
+                                undo: finished.flatMap { model.canUndo($0) ? $0 : nil })
                         }
                     }
                 }
@@ -247,6 +310,28 @@ struct TasksView: View {
                 .font(.title2)
                 .foregroundStyle(task.isDone ? Palette.leaf : Palette.inkSoft)
         }
+    }
+}
+
+/// The heading over one need's chores in a grouped list: its icon and name, and a count on the right.
+struct CategoryHeader: View {
+    var category: NeedKind
+    var detail: String
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: category.symbol)
+                .font(.footnote)
+                .foregroundStyle(category.color)
+                .accessibilityHidden(true)
+            Text(category.title).font(.pixel(17, bold: true))
+            Spacer(minLength: 8)
+            Text(detail).font(.pixel(14)).foregroundStyle(Palette.inkSoft)
+        }
+        .padding(.top, 6)
+        .padding(.horizontal, 2)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -408,16 +493,20 @@ struct AwardSheet: View {
     }
 }
 
-/// Adds a routine chore, a special task or a time-together quest; also edits a chore.
+/// Adds a routine chore or a special task; also edits a chore, or a special task that is still open.
+/// Either person can do all of it; the keeper is told what the caretaker adds or changes.
 struct TaskEditor: View {
     enum Kind: String, CaseIterable, Identifiable {
-        case routine = "Routine", special = "Special", together = "Together"
+        case routine = "Routine", special = "Special"
         var id: String { rawValue }
     }
 
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     var editing: Chore?
+    var editingTask: TaskItem?
+
+    private var isEditing: Bool { editing != nil || editingTask != nil }
 
     @State private var kind: Kind = .routine
     @State private var title = ""
@@ -437,20 +526,21 @@ struct TaskEditor: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    if editing == nil {
+                    if !isEditing {
                         Picker("", selection: $kind) {
                             ForEach(Kind.allCases) { Text($0.rawValue).tag($0) }
                         }
                         .pickerStyle(.segmented)
                         Text(blurb).font(.pixel(14)).foregroundStyle(Palette.inkSoft)
+                    } else if !model.isKeeper {
+                        Text("\(model.partnerName.capitalized) is told what you change, and has the last word on the hearts.")
+                            .font(.pixel(14)).foregroundStyle(Palette.inkSoft)
                     }
 
                     PixelField(title: placeholder, text: $title)
 
-                    if kind != .together {
-                        SectionTitle("Fills")
-                        CategoryPicker(selection: $category)
-                    }
+                    SectionTitle("Fills")
+                    CategoryPicker(selection: $category)
 
                     Stepper(value: $points, in: 5...(kind == .routine ? 100 : 300), step: 5) {
                         Text("Worth \(points) ♥\u{FE0E}").font(.pixel(17, bold: true))
@@ -479,7 +569,7 @@ struct TaskEditor: View {
                 .readableColumn()
             }
             .farmPage()
-            .navigationTitle(editing == nil ? "New" : "Edit chore")
+            .navigationTitle(editing != nil ? "Edit chore" : editingTask != nil ? "Edit special task" : "New")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -493,9 +583,14 @@ struct TaskEditor: View {
 
     private var blurb: String {
         switch kind {
-        case .routine: "Shows up on the to-do list on the days you choose."
-        case .special: "A one-off with bonus hearts. Special tasks are what make Ita evolve."
-        case .together: "Quality time. It only counts once you have both tapped \u{201C}We did it\u{201D}."
+        case .routine:
+            model.isKeeper
+                ? "Shows up on the to-do list on the days you choose."
+                : "Goes on your to-do list on the days you choose. \(model.partnerName.capitalized) can change it, and what it is worth."
+        case .special:
+            model.isKeeper
+                ? "A one-off with bonus hearts. Special tasks are what make Ita evolve."
+                : "A one-off with bonus hearts. Special tasks are what make Ita evolve. \(model.partnerName.capitalized) is told, and can change it and what it is worth."
         }
     }
 
@@ -503,7 +598,6 @@ struct TaskEditor: View {
         switch kind {
         case .routine: "Do the dishes"
         case .special: "Fix the squeaky door"
-        case .together: "Evening walk, phones away"
         }
     }
 
@@ -530,6 +624,15 @@ struct TaskEditor: View {
     }
 
     private func load() {
+        if let task = editingTask {
+            kind = .special
+            title = task.title
+            category = task.category
+            points = task.points
+            // An overdue task keeps its time of day and moves to today, the earliest day the picker offers.
+            date = max(task.dueAt, .now)
+            time = task.dueAt
+        }
         guard let editing else { return }
         kind = .routine
         title = editing.title
@@ -578,16 +681,19 @@ struct TaskEditor: View {
                     saved = false
                 }
             case .special:
-                saved = await model.addTask(kind: .special, title: name, category: category, points: points, due: due)
-            case .together:
-                saved = await model.addTask(kind: .together, title: name, category: .together, points: points, due: due)
+                if let task = editingTask {
+                    saved = await model.update(task, title: name, category: category, points: points, due: due)
+                } else {
+                    saved = await model.addSpecialTask(title: name, category: category, points: points, due: due)
+                }
             }
             if saved { dismiss() }
         }
     }
 }
 
-/// The keeper's list of recurring chores.
+/// The list of recurring chores. Either person can edit, pause or remove one;
+/// the keeper is told about what the caretaker changes.
 struct RoutineView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -602,33 +708,15 @@ struct RoutineView: View {
                             .foregroundStyle(Palette.inkSoft)
                             .pixelPanel()
                     }
-                    ForEach(model.chores) { chore in
-                        HStack(spacing: 12) {
-                            Image(systemName: chore.category.symbol)
-                                .foregroundStyle(chore.category.color)
-                                .frame(width: 26)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(chore.title).font(.pixel(17, bold: true))
-                                Text("\(chore.points) ♥\u{FE0E} · \(chore.schedule)\(chore.active ? "" : " · paused")")
-                                    .font(.pixel(14)).foregroundStyle(Palette.inkSoft)
-                            }
-                            Spacer()
-                            Menu {
-                                Button("Edit", systemImage: "pencil") { editing = chore }
-                                Button(chore.active ? "Pause" : "Resume", systemImage: chore.active ? "pause" : "play") {
-                                    var changed = chore
-                                    changed.active.toggle()
-                                    Task { await model.update(changed) }
-                                }
-                                Button("Delete", systemImage: "trash", role: .destructive) {
-                                    Task { await model.delete(chore) }
-                                }
-                            } label: {
-                                Image(systemName: "ellipsis.circle").font(.title3)
-                            }
-                            .accessibilityLabel("Options for \(chore.title)")
-                        }
-                        .pixelPanel(fill: chore.active ? Palette.panel : Palette.empty, padding: 10)
+                    ForEach(model.choresByCategory, id: \.category) { group in
+                        CategoryHeader(
+                            category: group.category,
+                            detail: group.chores.count == 1 ? "1 chore" : "\(group.chores.count) chores")
+                        ForEach(group.chores) { row($0) }
+                    }
+                    if !model.isKeeper, !model.chores.isEmpty {
+                        Text("\(model.partnerName.capitalized) is told when you change or remove one.")
+                            .font(.pixel(13)).foregroundStyle(Palette.inkSoft)
                     }
                 }
                 .padding(16)
@@ -640,5 +728,34 @@ struct RoutineView: View {
             .toolbar { Button("Done") { dismiss() } }
             .sheet(item: $editing) { TaskEditor(editing: $0) }
         }
+    }
+
+    private func row(_ chore: Chore) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: chore.category.symbol)
+                .foregroundStyle(chore.category.color)
+                .frame(width: 26)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(chore.title).font(.pixel(17, bold: true))
+                Text("\(chore.points) ♥\u{FE0E} · \(chore.schedule)\(chore.active ? "" : " · paused")")
+                    .font(.pixel(14)).foregroundStyle(Palette.inkSoft)
+            }
+            Spacer()
+            Menu {
+                Button("Edit", systemImage: "pencil") { editing = chore }
+                Button(chore.active ? "Pause" : "Resume", systemImage: chore.active ? "pause" : "play") {
+                    var changed = chore
+                    changed.active.toggle()
+                    Task { await model.update(changed) }
+                }
+                Button("Delete", systemImage: "trash", role: .destructive) {
+                    Task { await model.delete(chore) }
+                }
+            } label: {
+                Image(systemName: "ellipsis.circle").font(.title3)
+            }
+            .accessibilityLabel("Options for \(chore.title)")
+        }
+        .pixelPanel(fill: chore.active ? Palette.panel : Palette.empty, padding: 10)
     }
 }

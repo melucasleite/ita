@@ -492,17 +492,17 @@ struct SurpriseSheet: View {
 
 struct CategoryPicker: View {
     @Binding var selection: NeedKind
-    var kinds: [NeedKind] = NeedKind.allCases.filter { $0 != .together }
 
     var body: some View {
         HStack(spacing: 8) {
-            ForEach(kinds) { kind in
+            ForEach(NeedKind.allCases) { kind in
                 Button {
                     selection = kind
                 } label: {
                     VStack(spacing: 4) {
                         Image(systemName: kind.symbol)
                         Text(kind.title).font(.pixel(13, bold: true))
+                            .lineLimit(1).minimumScaleFactor(0.7)
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 8)
@@ -647,7 +647,7 @@ struct EvolutionCutscene: View {
                     Text("The farm grew with her.")
                         .font(.pixel(18, bold: true))
                         .foregroundStyle(.white)
-                    Text("A free evolution wish is waiting in Rewards.")
+                    Text("A new reward unlocked in Rewards.")
                         .font(.pixel(16))
                         .foregroundStyle(.white.opacity(0.85))
                         .multilineTextAlignment(.center)

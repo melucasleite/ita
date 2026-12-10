@@ -13,13 +13,13 @@ struct MetricInfo: Equatable {
             title: "Hearts: \(count)",
             lines: role == .caretaker
                 ? [
-                    "You earn hearts for every finished chore, special task and time together.",
-                    "Spend them in Rewards. Spending hearts never lowers Ita's level.",
+                    "You earn hearts for every finished chore and special task. They are never spent.",
+                    "Every 1,000 hearts unlocks a reward from \(partner), and so does every evolution.",
                     "\(partner.capitalized) can add bonus hearts for a job well done.",
                 ]
                 : [
-                    "\(partner.capitalized) earns hearts for every finished chore, special task and time together.",
-                    "They are spent on the rewards you offer, at the prices you set.",
+                    "\(partner.capitalized) earns hearts for every finished chore and special task.",
+                    "Every 1,000 hearts unlocks a reward, and so does every evolution. You pick what each one is.",
                     "Tap the heart on a finished chore to add a bonus.",
                 ])
     }
@@ -59,9 +59,7 @@ struct MetricInfo: Equatable {
     static func need(_ kind: NeedKind, value: Double, farm: FarmState, role: Role, partner: String) -> MetricInfo {
         let days = kind.decayDays == 1.5 ? "a day and a half" : "\(Int(kind.decayDays)) days"
         let fill: String
-        if kind == .together {
-            fill = "It only fills when you both tap \u{201C}We did it\u{201D} on a time-together quest."
-        } else if role == .caretaker {
+        if role == .caretaker {
             fill = "Fill it by finishing chores like: \(kind.hint.lowercased()). Bigger chores fill more."
         } else {
             fill = "\(partner.capitalized) fills it by finishing chores like: \(kind.hint.lowercased()). No chores of this kind means no way to fill it."
@@ -144,7 +142,7 @@ struct MetricInfo: Equatable {
         } else {
             lines.append("She has reached her final form.")
         }
-        lines.append("Only special tasks count toward evolving, and each evolution comes with one free reward wish.")
+        lines.append("Only special tasks count toward evolving, and each evolution unlocks a reward.")
         return MetricInfo(title: "\(farm.name) the \(farm.stageValue.title)", lines: lines)
     }
 }

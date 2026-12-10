@@ -20,8 +20,7 @@ final class AppModel {
     var farm: FarmState?
     var tasks: [TaskItem] = []
     var chores: [Chore] = []
-    var rewards: [Reward] = []
-    var redemptions: [Redemption] = []
+    var gifts: [Gift] = []
     var events: [FeedEvent] = []
     var notificationPrefs: NotificationPrefs?
 
@@ -73,8 +72,7 @@ final class AppModel {
         farm = nil
         tasks = []
         chores = []
-        rewards = []
-        redemptions = []
+        gifts = []
         events = []
         lastSeenEvent = nil
         notificationPrefs = nil
@@ -156,10 +154,7 @@ final class AppModel {
             async let taskRows: [TaskItem] = db.from("tasks").select()
                 .gte("due_day", value: weekAgo).order("due_at").execute().value
             async let choreRows: [Chore] = db.from("chores").select().order("created_at").execute().value
-            async let rewardRows: [Reward] = db.from("rewards").select()
-                .eq("active", value: true).order("cost").execute().value
-            async let redemptionRows: [Redemption] = db.from("redemptions").select()
-                .order("redeemed_at", ascending: false).limit(30).execute().value
+            async let giftRows: [Gift] = db.from("gifts").select().order("unlocked_at").execute().value
             async let eventRows: [FeedEvent] = db.from("events").select()
                 .order("id", ascending: false).limit(60).execute().value
             async let profileRows: [Profile] = db.from("profiles").select().execute().value
@@ -168,8 +163,7 @@ final class AppModel {
             farm = try await farmRows.first
             tasks = try await taskRows
             chores = try await choreRows
-            rewards = try await rewardRows
-            redemptions = try await redemptionRows
+            gifts = try await giftRows
             let newEvents = try await eventRows
             partner = try await profileRows.first { $0.id != profile?.id }
             notificationPrefs = try await prefRows.first
@@ -183,8 +177,8 @@ final class AppModel {
     }
 
     private static let festiveKinds: Set<String> = [
-        "heart", "level_up", "evolution", "together_done", "surprise_awarded", "honored", "love",
-        "joined",
+        "heart", "level_up", "evolution", "surprise_awarded", "honored", "love", "joined",
+        "gift_unlocked", "gift_given",
     ]
 
     /// Worth a banner on the farm, but not a hop and a jingle: it may be bad news.
@@ -241,12 +235,21 @@ final class AppModel {
             .sorted { ($0.isDone ? 1 : 0, $0.dueAt) < ($1.isDone ? 1 : 0, $1.dueAt) }
     }
 
-    var specialTasks: [TaskItem] {
-        tasks.filter { $0.kind == .special && (!$0.isDone || $0.dueDay == today || isToday($0.completedAt)) }
+    /// Today's chores under the need each one fills, in the order the farm shows its needs.
+    /// A need with nothing due today is left out.
+    var todaysChoresByCategory: [(category: NeedKind, tasks: [TaskItem])] {
+        let grouped = Dictionary(grouping: todaysChores, by: \.category)
+        return NeedKind.allCases.compactMap { kind in grouped[kind].map { (kind, $0) } }
     }
 
-    var togetherQuests: [TaskItem] {
-        tasks.filter { $0.kind == .together && (!$0.isDone || isToday($0.completedAt)) }
+    /// The routine, grouped the same way.
+    var choresByCategory: [(category: NeedKind, chores: [Chore])] {
+        let grouped = Dictionary(grouping: chores, by: \.category)
+        return NeedKind.allCases.compactMap { kind in grouped[kind].map { (kind, $0) } }
+    }
+
+    var specialTasks: [TaskItem] {
+        tasks.filter { $0.kind == .special && (!$0.isDone || $0.dueDay == today || isToday($0.completedAt)) }
     }
 
     var surpriseActs: [TaskItem] {
@@ -254,7 +257,7 @@ final class AppModel {
     }
 
     var openCount: Int {
-        (todaysChores + specialTasks + togetherQuests).filter { !$0.isDone }.count
+        (todaysChores + specialTasks).filter { !$0.isDone }.count
     }
 
     private func isToday(_ date: Date?) -> Bool {
@@ -270,9 +273,19 @@ final class AppModel {
         return done
     }
 
+    /// A finished chore or special task can be taken back by the caretaker on the day it was done.
+    func canUndo(_ task: TaskItem) -> Bool {
+        !isKeeper && (task.kind == .chore || task.kind == .special) && task.isDone && isToday(task.completedAt)
+    }
+
+    /// Takes a completion back: its hearts and XP, and what it did for Ita and the streak.
     @discardableResult
-    func confirmTogether(_ task: TaskItem) async -> Bool {
-        await attempt { try await self.db.rpc("confirm_together", params: ["p_task": task.id]).execute() }
+    func undo(_ task: TaskItem) async -> Bool {
+        let undone = await attempt {
+            try await self.db.rpc("undo_task", params: ["p_task": task.id]).execute()
+        }
+        if undone { pendingCheer = false }
+        return undone
     }
 
     @discardableResult
@@ -313,14 +326,28 @@ final class AppModel {
         }
     }
 
+    /// A one-off special task. Either person can add one; the keeper is told about the caretaker's.
     @discardableResult
-    func addTask(kind: TaskKind, title: String, category: NeedKind, points: Int, due: Date) async -> Bool {
+    func addSpecialTask(title: String, category: NeedKind, points: Int, due: Date) async -> Bool {
         guard let household else { return false }
         let task = NewTask(
-            householdId: household.id, kind: kind, title: title,
-            category: kind == .together ? .together : category, points: points,
+            householdId: household.id, kind: .special, title: title, category: category, points: points,
             dueDay: Day.string(due), dueAt: due)
         return await attempt { try await self.db.from("tasks").insert(task).execute() }
+    }
+
+    /// A special task can be changed, by either person, until it is finished.
+    func canEdit(_ task: TaskItem) -> Bool {
+        task.kind == .special && task.status == .open && !task.rewarded
+    }
+
+    @discardableResult
+    func update(_ task: TaskItem, title: String, category: NeedKind, points: Int, due: Date) async -> Bool {
+        let changes = TaskChanges(
+            title: title, category: category, points: points, dueDay: Day.string(due), dueAt: due)
+        return await attempt {
+            try await self.db.from("tasks").update(changes).eq("id", value: task.id).execute()
+        }
     }
 
     @discardableResult
@@ -356,7 +383,13 @@ final class AppModel {
         return try? await db.storage.from("proofs").createSignedURL(path: path, expiresIn: 3600)
     }
 
-    // MARK: - Chores (keeper)
+    // MARK: - Chores (either person adds, edits, pauses or removes; the keeper is told what the caretaker does)
+
+    /// The routine chore that put this task on the list, if it is still there.
+    func chore(behind task: TaskItem) -> Chore? {
+        guard task.kind == .chore, let id = task.choreId else { return nil }
+        return chores.first { $0.id == id }
+    }
 
     @discardableResult
     func addChore(_ chore: NewChore) async -> Bool {
@@ -394,51 +427,99 @@ final class AppModel {
         await attempt { try await self.db.from("chores").insert(starters).execute() }
     }
 
-    // MARK: - Rewards
+    // MARK: - Rewards (a gallery: hearts only count up, and a reward unlocks every 1,000 and at each evolution)
 
+    /// Hearts earned, ever. They are never spent.
     var hearts: Int { farm?.hearts ?? 0 }
-    var catalog: [Reward] { rewards.filter { $0.cost != nil } }
-    var wishlist: [Reward] { rewards.filter { $0.cost == nil } }
-    var pendingCoupons: [Redemption] { redemptions.filter { $0.honoredAt == nil } }
-    var honoredCoupons: [Redemption] { redemptions.filter { $0.honoredAt != nil } }
+    static let heartsPerReward = 1000
 
-    @discardableResult
-    func addReward(title: String, cost: Int?) async -> Bool {
-        guard let household, let profile else { return false }
-        let reward = NewReward(
-            householdId: household.id, title: title, cost: isKeeper ? cost : nil,
-            suggestedBy: isKeeper ? nil : profile.id)
-        return await attempt { try await self.db.from("rewards").insert(reward).execute() }
+    /// Rewards she has not picked yet.
+    var unlockedGifts: [Gift] { gifts.filter { $0.status == .unlocked } }
+    /// Picked, but not given yet.
+    var pendingGifts: [Gift] { gifts.filter { $0.status == .pending } }
+    var completedGifts: [Gift] {
+        gifts.filter { $0.status == .completed }.sorted { ($0.completedAt ?? .distantPast) > ($1.completedAt ?? .distantPast) }
+    }
+    /// Rewards that still need something from the keeper.
+    var giftsToGive: Int { unlockedGifts.count + pendingGifts.count }
+
+    /// The next few rewards still to unlock: the next heart milestones and the next evolution.
+    var upcomingGifts: [UpcomingGift] {
+        let next = (hearts / Self.heartsPerReward + 1) * Self.heartsPerReward
+        var upcoming = (0..<3).map { step -> UpcomingGift in
+            let at = next + step * Self.heartsPerReward
+            return UpcomingGift(source: .hearts, threshold: at, detail: "\((at - hearts).formatted()) hearts to go")
+        }
+        if let farm, let stage = Stage(rawValue: farm.stage)?.next {
+            let need = stage.requirement
+            var parts: [String] = []
+            let specials = need.specials - farm.specialsDone
+            if specials > 0 { parts.append("\(specials) more special task\(specials == 1 ? "" : "s")") }
+            if farm.level < need.level { parts.append("level \(need.level)") }
+            upcoming.insert(
+                UpcomingGift(
+                    source: .stage, threshold: stage.rawValue,
+                    detail: parts.isEmpty ? "Any moment now" : parts.joined(separator: " and ")),
+                at: 0)
+        }
+        return upcoming
     }
 
+    struct UpcomingGift: Identifiable {
+        let source: Gift.Source
+        let threshold: Int
+        let detail: String
+        var id: String { "\(source.rawValue)-\(threshold)" }
+        var milestone: String { Gift.milestone(source, threshold) }
+    }
+
+    /// The keeper picks, fills in or edits a reward. With `complete`, it is given.
+    /// A picture is uploaded to the household's folder first.
     @discardableResult
-    func price(_ reward: Reward, cost: Int) async -> Bool {
-        await attempt {
-            try await self.db.from("rewards").update(["cost": cost]).eq("id", value: reward.id).execute()
+    func save(
+        _ gift: Gift, kind: Gift.Kind, title: String, message: String, image: UIImage?, keepImage: Bool,
+        complete: Bool
+    ) async -> Bool {
+        guard let household else { return false }
+        return await attempt {
+            var path = kind == .message ? nil : (keepImage ? gift.imagePath : nil)
+            if kind != .message, let image, let data = Self.jpeg(image, longest: 1600) {
+                let name = "\(household.id.uuidString.lowercased())/\(gift.id.uuidString.lowercased())-\(Int(Date.now.timeIntervalSince1970)).jpg"
+                try await self.db.storage.from("gifts").upload(
+                    name, data: data, options: FileOptions(contentType: "image/jpeg"))
+                path = name
+            }
+            try await self.db.rpc(
+                "save_gift",
+                params: [
+                    "p_gift": AnyJSON.string(gift.id.uuidString),
+                    "p_kind": .string(kind.rawValue),
+                    "p_title": .string(title),
+                    "p_message": kind == .message ? .string(message) : .null,
+                    "p_image_path": path.map { AnyJSON.string($0) } ?? .null,
+                    "p_complete": .bool(complete),
+                ]
+            ).execute()
         }
     }
 
-    @discardableResult
-    func delete(_ reward: Reward) async -> Bool {
-        await attempt { try await self.db.from("rewards").delete().eq("id", value: reward.id).execute() }
+    /// A short-lived link to a reward's photo or doodle.
+    func imageURL(for gift: Gift) async -> URL? {
+        guard let path = gift.imagePath else { return nil }
+        return try? await db.storage.from("gifts").createSignedURL(path: path, expiresIn: 3600)
     }
 
-    func addStarterRewards() async {
-        guard let household else { return }
-        let starters = [("Pick the movie", 50), ("Sleep-in Saturday", 150), ("Guilt-free game night", 200)]
-            .map { NewReward(householdId: household.id, title: $0.0, cost: $0.1, suggestedBy: nil) }
-        await attempt { try await self.db.from("rewards").insert(starters).execute() }
-    }
-
-    @discardableResult
-    func redeem(_ reward: Reward) async -> Bool {
-        await attempt { try await self.db.rpc("redeem_reward", params: ["p_reward": reward.id]).execute() }
-    }
-
-    @discardableResult
-    func honor(_ redemption: Redemption) async -> Bool {
-        await attempt {
-            try await self.db.rpc("honor_redemption", params: ["p_redemption": redemption.id]).execute()
+    static func jpeg(_ image: UIImage, longest limit: CGFloat) -> Data? {
+        let longest = max(image.size.width, image.size.height)
+        let scale = min(1, limit / max(longest, 1))
+        let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        return UIGraphicsImageRenderer(size: size, format: format).jpegData(withCompressionQuality: 0.75) { context in
+            UIColor.white.setFill()
+            context.fill(CGRect(origin: .zero, size: size))
+            image.draw(in: CGRect(origin: .zero, size: size))
         }
     }
 

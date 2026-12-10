@@ -68,21 +68,18 @@ chores = insert("chores", mika, [
     {"household_id": household, "title": "Make the bed", "category": "cozy", "points": 5},
     {"household_id": household, "title": "Tidy the living room", "category": "cozy", "points": 10},
     {"household_id": household, "title": "Take out the trash", "category": "fresh", "points": 5},
+    {"household_id": household, "title": "Evening walk, phones away", "category": "together", "points": 25},
+])
+# The caretaker may add chores too; the keeper decides what they end up being worth.
+insert("chores", lucas, [
+    {"household_id": household, "title": "Water the plants", "category": "garden", "points": 5},
 ])
 now = datetime.now(timezone.utc).isoformat()
 today = datetime.now().strftime("%Y-%m-%d")
 insert("tasks", mika, [
     {"household_id": household, "kind": "special", "title": "Fix the squeaky door",
      "category": "garden", "points": 40, "due_day": today, "due_at": now},
-    {"household_id": household, "kind": "together", "title": "Evening walk, phones away",
-     "category": "together", "points": 25, "due_day": today, "due_at": now},
 ])
-insert("rewards", mika, [
-    {"household_id": household, "title": "Pick the movie", "cost": 10},
-    {"household_id": household, "title": "Sleep-in Saturday", "cost": 150},
-])
-insert("rewards", lucas, [{"household_id": household, "title": "Guilt-free game night",
-                           "suggested_by": call("GET", "/auth/v1/user", token=lucas)["id"]}])
 
 tasks = call("GET", "/rest/v1/tasks?select=id,title,kind", token=lucas)
 by_title = {task["title"]: task["id"] for task in tasks}

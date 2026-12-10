@@ -40,7 +40,7 @@ enum Role: String, Codable, CaseIterable {
 }
 
 enum TaskKind: String, Codable {
-    case chore, special, together, surprise
+    case chore, special, surprise
 }
 
 enum TaskStatus: String, Codable {
@@ -128,8 +128,6 @@ struct TaskItem: Codable, Identifiable, Equatable {
     let hearted: Bool
     let bonusPoints: Int
     let note: String?
-    let keeperConfirmedAt: Date?
-    let caretakerConfirmedAt: Date?
     let photoPath: String?
 
     enum CodingKeys: String, CodingKey {
@@ -139,16 +137,10 @@ struct TaskItem: Codable, Identifiable, Equatable {
         case dueAt = "due_at"
         case completedAt = "completed_at"
         case bonusPoints = "bonus_points"
-        case keeperConfirmedAt = "keeper_confirmed_at"
-        case caretakerConfirmedAt = "caretaker_confirmed_at"
         case photoPath = "photo_path"
     }
 
     var isDone: Bool { status == .done }
-
-    func confirmed(by role: Role) -> Bool {
-        (role == .keeper ? keeperConfirmedAt : caretakerConfirmedAt) != nil
-    }
 }
 
 struct FarmState: Codable, Equatable {
@@ -232,31 +224,60 @@ enum Happiness: Int, CaseIterable, Identifiable {
     }
 }
 
-struct Reward: Codable, Identifiable, Equatable {
-    let id: UUID
-    let title: String
-    let description: String?
-    let cost: Int?
-    let suggestedBy: UUID?
-    let active: Bool
-
-    enum CodingKeys: String, CodingKey {
-        case id, title, description, cost, active
-        case suggestedBy = "suggested_by"
+/// A reward in the gallery. One unlocks at every 1,000 hearts and at every
+/// evolution; the keeper decides what it is and gives it when she likes.
+struct Gift: Codable, Identifiable, Equatable {
+    enum Source: String, Codable { case hearts, stage }
+    enum Kind: String, Codable, CaseIterable, Identifiable {
+        case photo, doodle, message
+        var id: String { rawValue }
+        var title: String {
+            switch self {
+            case .photo: "A photo"
+            case .doodle: "A doodle"
+            case .message: "A message"
+            }
+        }
+        var symbol: String {
+            switch self {
+            case .photo: "camera.fill"
+            case .doodle: "scribble.variable"
+            case .message: "envelope.fill"
+            }
+        }
     }
-}
+    enum Status { case unlocked, pending, completed }
 
-struct Redemption: Codable, Identifiable, Equatable {
     let id: UUID
-    let title: String
-    let cost: Int
-    let redeemedAt: Date
-    let honoredAt: Date?
+    let source: Source
+    let threshold: Int
+    let unlockedAt: Date
+    let kind: Kind?
+    let title: String?
+    let message: String?
+    let imagePath: String?
+    let completedAt: Date?
 
     enum CodingKeys: String, CodingKey {
-        case id, title, cost
-        case redeemedAt = "redeemed_at"
-        case honoredAt = "honored_at"
+        case id, source, threshold, kind, title, message
+        case unlockedAt = "unlocked_at"
+        case imagePath = "image_path"
+        case completedAt = "completed_at"
+    }
+
+    var status: Status {
+        if completedAt != nil { return .completed }
+        return kind == nil ? .unlocked : .pending
+    }
+
+    /// What earned it, e.g. "1,000 hearts" or "Bloom".
+    var milestone: String { Self.milestone(source, threshold) }
+
+    static func milestone(_ source: Source, _ threshold: Int) -> String {
+        switch source {
+        case .hearts: "\(threshold.formatted()) hearts"
+        case .stage: Stage(rawValue: threshold)?.title ?? "Evolution"
+        }
     }
 }
 
@@ -283,18 +304,21 @@ struct FeedEvent: Codable, Identifiable, Equatable {
         case "evolution": "sparkles"
         case "touch_up": "paintbrush.fill"
         case "note": "text.bubble.fill"
-        case "surprise", "surprise_awarded": "gift.fill"
+        case "surprise", "surprise_awarded", "reward_removed": "gift.fill"
         case "redeemed", "honored": "ticket.fill"
+        case "gift_unlocked", "gift_given": "gift.fill"
+        // Diary entries from before time together became a regular chore.
         case "together_done", "together_waiting", "new_together": "figure.2"
         case "need_low": "drop.fill"
         case "happiness": "camera.macro"
         case "streak_risk": "flame.fill"
+        case "chore_changed": "pencil"
         default: "leaf.fill"
         }
     }
 }
 
-// Rows the app writes directly (the keeper's catalog; everything else goes through functions).
+// Rows the app writes directly (chores and special tasks; everything else goes through functions).
 
 struct NewChore: Encodable {
     let householdId: UUID
@@ -331,15 +355,17 @@ struct NewTask: Encodable {
     }
 }
 
-struct NewReward: Encodable {
-    let householdId: UUID
+/// What the editor may change on a special task that is still open.
+struct TaskChanges: Encodable {
     let title: String
-    let cost: Int?
-    let suggestedBy: UUID?
+    let category: NeedKind
+    let points: Int
+    let dueDay: String
+    let dueAt: Date
 
     enum CodingKeys: String, CodingKey {
-        case title, cost
-        case householdId = "household_id"
-        case suggestedBy = "suggested_by"
+        case title, category, points
+        case dueDay = "due_day"
+        case dueAt = "due_at"
     }
 }

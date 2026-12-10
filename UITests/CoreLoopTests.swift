@@ -58,21 +58,15 @@ final class CoreLoopTests: XCTestCase {
         sendHeart.tap()
         XCTAssertTrue(sendHeart.waitForNonExistence(timeout: 10))
 
-        // The bonus lands, and the caretaker can now afford a reward.
-        app.terminate()
-        app = launch(as: "caretaker@mika.test", tab: 2)
-        let redeemButtons = app.buttons.matching(identifier: "Redeem")
-        XCTAssertTrue(redeemButtons.firstMatch.waitForExistence(timeout: 15))
-        let before = redeemButtons.count
-        redeemButtons.firstMatch.tap()
-        // The confirmation adds one more "Redeem" button; it is the last in the hierarchy.
-        let appeared = expectation(for: NSPredicate(format: "count == %d", before + 1), evaluatedWith: redeemButtons)
-        wait(for: [appeared], timeout: 5)
-        redeemButtons.element(boundBy: before).tap()
-        XCTAssertTrue(app.staticTexts["YOUR COUPONS"].waitForExistence(timeout: 10))
+        // The bonus lands, and hearts only ever count up: the gallery shows the next reward.
         app.terminate()
         app = launch(as: "caretaker@mika.test", tab: 0)
-        XCTAssertEqual(hearts(app), "15 hearts")
+        XCTAssertEqual(hearts(app), "25 hearts")
+        app.terminate()
+        app = launch(as: "caretaker@mika.test", tab: 2)
+        XCTAssertTrue(app.staticTexts["COMING UP"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["1,000 hearts"].exists)
+        XCTAssertFalse(app.buttons["Redeem"].exists)
     }
 
     func testTappingAMetricExplainsIt() {
@@ -98,7 +92,7 @@ final class CoreLoopTests: XCTestCase {
         XCTAssertTrue(chip.waitForExistence(timeout: 15))
         chip.tap()
         XCTAssertTrue(
-            app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Spend them in Rewards'")).firstMatch
+            app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'They are never spent'")).firstMatch
                 .waitForExistence(timeout: 5))
     }
 
@@ -166,6 +160,149 @@ final class CoreLoopTests: XCTestCase {
         XCTAssertTrue(
             app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'chores cannot fill'")).firstMatch.exists)
         snap("happiness-caretaker")
+    }
+
+    func testUndoingAnAccidentalDone() {
+        var app = launch(as: "caretaker@mika.test", tab: 0)
+        let before = hearts(app)
+        app.terminate()
+
+        // A slip of the thumb, taken straight back from the toast.
+        app = launch(as: "caretaker@mika.test", tab: 1)
+        let done = app.buttons["Mark done: Take out the trash"]
+        XCTAssertTrue(done.waitForExistence(timeout: 15))
+        done.tap()
+        let undo = app.buttons["Undo: Take out the trash"]
+        XCTAssertTrue(undo.waitForExistence(timeout: 10))
+        snap("undo-toast")
+        undo.tap()
+        XCTAssertTrue(done.waitForExistence(timeout: 10))
+        XCTAssertTrue(
+            app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'back on the list'")).firstMatch
+                .waitForExistence(timeout: 5))
+
+        // Noticed later instead: the tick on the finished chore offers the same thing, after asking.
+        done.tap()
+        XCTAssertTrue(undo.waitForExistence(timeout: 10))
+        XCTAssertTrue(undo.waitForNonExistence(timeout: 12))
+        let tick = app.buttons["Finished: Take out the trash"]
+        XCTAssertTrue(tick.exists)
+        tick.tap()
+        let undoIt = app.buttons["Undo it"]
+        XCTAssertTrue(undoIt.waitForExistence(timeout: 5))
+        snap("undo-confirm")
+        undoIt.tap()
+        XCTAssertTrue(done.waitForExistence(timeout: 10))
+        app.terminate()
+
+        // Not a heart gained or lost.
+        app = launch(as: "caretaker@mika.test", tab: 0)
+        XCTAssertEqual(hearts(app), before)
+        app.terminate()
+
+        // The keeper sees it waiting again, and nothing in the diary says it was ever done.
+        app = launch(as: "keeper@mika.test", tab: 1)
+        XCTAssertTrue(app.staticTexts["Take out the trash"].waitForExistence(timeout: 15))
+        XCTAssertFalse(app.buttons["React to Take out the trash"].exists)
+    }
+
+    func testCaretakerEditsAndRemovesChores() {
+        var app = launch(as: "caretaker@mika.test", tab: 1)
+        XCTAssertTrue(app.buttons["Mark done: Tidy the living room"].waitForExistence(timeout: 15))
+
+        // Under Routine, the caretaker has the same menu as the keeper. He renames a chore.
+        app.buttons["Routine"].tap()
+        let options = app.buttons["Options for Tidy the living room"]
+        XCTAssertTrue(options.waitForExistence(timeout: 5))
+        options.tap()
+        let edit = app.buttons["Edit"]
+        XCTAssertTrue(edit.waitForExistence(timeout: 5))
+        snap("routine-caretaker")
+        edit.tap()
+        let title = app.textFields["Do the dishes"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        XCTAssertEqual(title.value as? String, "Tidy the living room")
+        XCTAssertTrue(
+            app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Mikaela is told what you change'"))
+                .firstMatch.exists)
+        // A tap at its right-hand end puts the cursor after the last word.
+        title.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        title.typeText(" and hall")
+        snap("edit-chore-caretaker")
+        app.buttons["Save"].tap()
+        XCTAssertTrue(app.buttons["Options for Tidy the living room and hall"].waitForExistence(timeout: 10))
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.buttons["Mark done: Tidy the living room and hall"].waitForExistence(timeout: 10))
+
+        // A long press on the to-do list reaches the same chore, here to remove one.
+        app.staticTexts["Water the plants"].press(forDuration: 1.2)
+        XCTAssertTrue(app.buttons["Edit chore"].waitForExistence(timeout: 5))
+        let remove = app.buttons["Remove chore"]
+        XCTAssertTrue(remove.exists)
+        snap("todo-chore-menu")
+        remove.tap()
+        XCTAssertTrue(app.buttons["Mark done: Water the plants"].waitForNonExistence(timeout: 10))
+        app.terminate()
+
+        // The keeper's list shows both changes.
+        app = launch(as: "keeper@mika.test", tab: 1)
+        XCTAssertTrue(app.staticTexts["Tidy the living room and hall"].waitForExistence(timeout: 15))
+        XCTAssertFalse(app.staticTexts["Water the plants"].exists)
+    }
+
+    func testCaretakerAddsAndEditsSpecialTasks() {
+        var app = launch(as: "caretaker@mika.test", tab: 1)
+        let add = app.buttons["Add"]
+        XCTAssertTrue(add.waitForExistence(timeout: 15))
+
+        // The caretaker has the Routine / Special choice now, and writes a special task of his own.
+        add.tap()
+        let special = app.buttons["Special"]
+        XCTAssertTrue(special.waitForExistence(timeout: 5))
+        special.tap()
+        XCTAssertTrue(
+            app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Mikaela is told'")).firstMatch
+                .waitForExistence(timeout: 5))
+        var title = app.textFields["Fix the squeaky door"]
+        title.tap()
+        title.typeText("Hang the shelf")
+        snap("new-special-caretaker")
+        app.buttons["Save"].tap()
+        XCTAssertTrue(app.buttons["Mark done: Hang the shelf"].waitForExistence(timeout: 10))
+
+        // A long press on it opens the same editor, filled in.
+        app.staticTexts["Hang the shelf"].press(forDuration: 1.2)
+        let edit = app.buttons["Edit task"]
+        XCTAssertTrue(edit.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Remove"].exists)
+        snap("todo-special-menu")
+        edit.tap()
+        XCTAssertTrue(app.staticTexts["Edit special task"].waitForExistence(timeout: 5))
+        title = app.textFields["Fix the squeaky door"]
+        XCTAssertEqual(title.value as? String, "Hang the shelf")
+        title.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        title.typeText(" straight")
+        snap("edit-special-caretaker")
+        app.buttons["Save"].tap()
+        XCTAssertTrue(app.buttons["Mark done: Hang the shelf straight"].waitForExistence(timeout: 10))
+
+        // The keeper's special task can be edited the same way.
+        app.staticTexts["Fix the squeaky door"].press(forDuration: 1.2)
+        XCTAssertTrue(edit.waitForExistence(timeout: 5))
+        edit.tap()
+        title = app.textFields["Fix the squeaky door"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        XCTAssertEqual(title.value as? String, "Fix the squeaky door")
+        app.buttons["Cancel"].tap()
+        app.terminate()
+
+        // The keeper sees his task, and can edit or remove it.
+        app = launch(as: "keeper@mika.test", tab: 1)
+        let his = app.staticTexts["Hang the shelf straight"]
+        XCTAssertTrue(his.waitForExistence(timeout: 15))
+        his.press(forDuration: 1.2)
+        XCTAssertTrue(app.buttons["Edit task"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Remove"].exists)
     }
 
     func testSignOutAndBackIn() {
