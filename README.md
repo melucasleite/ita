@@ -19,7 +19,7 @@
 <p align="center">
   <img src="assets/screenshots/phone-farm.png" width="24%" alt="The farm: Ita, her cat, the keeper's happiness and the five needs" />
   <img src="assets/screenshots/phone-todo.png" width="24%" alt="The caretaker's to-do list" />
-  <img src="assets/screenshots/phone-rewards.png" width="24%" alt="Rewards bought with hearts" />
+  <img src="assets/screenshots/phone-rewards.png" width="24%" alt="The rewards gallery" />
   <img src="assets/screenshots/phone-diary.png" width="24%" alt="The diary of everything that happened" />
 </p>
 
@@ -33,18 +33,20 @@ turn into a version for your own household.
 Two people share one farm. One is the **keeper**, who decides what needs doing.
 The other is the **caretaker**, who does it.
 
-1. The keeper writes the chores (daily, weekly or one-off), the special tasks
-   and the rewards, and sets what each is worth. The caretaker can add, edit,
-   pause and remove chores too, add or edit special tasks, and remove
-   rewards; the keeper is told about each change and has the last word on the
-   hearts and the prices.
+1. The keeper writes the chores (daily, weekly or one-off) and the special
+   tasks, and sets what each is worth. The caretaker can add, edit, pause and
+   remove chores too, and add or edit special tasks; the keeper is told about
+   each change and has the last word on the hearts.
 2. The caretaker does a chore in real life and taps **Done**. Ita hops, the
    matching need fills up, and hearts land in the bank.
 3. The keeper can answer a finished chore with a bonus heart, a note
    ("Hospital corners!") or a gentle request for a touch-up, which never takes
    hearts back.
-4. Hearts are spent on rewards the keeper has priced: pick the movie, sleep-in
-   Saturday, guilt-free game night.
+4. Hearts are never spent. They count up like XP, and every 1,000 of them
+   (and every evolution) unlocks a reward. The keeper decides what each one
+   is, a photo she takes, a doodle she draws or a special message, and gives
+   it whenever she likes. The Rewards tab is a little gallery of what is
+   unlocked, what is on the way, what has been given and what unlocks next.
 
 Ita never dies, never gets sick and never leaves. Neglect makes her sleepy and
 brings a drizzle; one good day perks the farm back up. A missed chore is never
@@ -94,8 +96,8 @@ anyone but the keeper who tries.
 Only **special tasks** make Ita evolve: Sprout, Bloom, Farm Girl, Harvest Queen,
 Golden Ita. Each stage has its own body (longer hair, earrings, a gown, then a
 golden ball gown) and repaints the farm behind her, from a barn to a palace
-under a rainbow. Both phones get a cutscene, and each evolution comes with a
-free reward wish.
+under a rainbow. Both phones get a cutscene, and each evolution unlocks a
+reward.
 
 | Becomes       | Special tasks | Level |
 | ------------- | ------------- | ----- |
@@ -235,7 +237,8 @@ Nothing so far costs money or needs an Apple developer account.
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Her name                     | Add a migration like `supabase/migrations/*_rename_to_ita.sql` (it rewrites every message the database produces), then replace the word `Ita` in the Swift sources |
 | Her look                     | The prompts in `tools/art/specs/`. See the art section below                                                                                                       |
-| Starter chores and rewards   | `addStarterChores` and `addStarterRewards` in `App/Sources/Backend/AppModel.swift`                                                                                 |
+| Starter chores               | `addStarterChores` in `App/Sources/Backend/AppModel.swift`                                                                                                         |
+| Hearts per reward            | `AppModel.heartsPerReward` and `private.sync_gifts` in `supabase/migrations/*_reward_gallery.sql`. They must match                                                |
 | Needs and how fast they fade | `GameCore/Sources/GameCore/Needs.swift` and `private.need_decay_days` in the first migration. They must match                                                      |
 | Levels, unlocks, stages      | `GameCore/Sources/GameCore/Progression.swift`, with `public.level_for_xp` and `public.stage_for` in the database                                                   |
 | Notification wording         | The functions in `supabase/migrations/`, mostly `private.cron_nudges`                                                                                              |

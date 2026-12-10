@@ -647,7 +647,7 @@ struct EvolutionCutscene: View {
                     Text("The farm grew with her.")
                         .font(.pixel(18, bold: true))
                         .foregroundStyle(.white)
-                    Text("A free evolution wish is waiting in Rewards.")
+                    Text("A new reward unlocked in Rewards.")
                         .font(.pixel(16))
                         .foregroundStyle(.white.opacity(0.85))
                         .multilineTextAlignment(.center)
