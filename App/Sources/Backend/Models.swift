@@ -95,9 +95,11 @@ struct Chore: Codable, Identifiable, Equatable {
     var dueDate: String?
     var dueTime: String
     var active: Bool
+    /// Where it sits in the Routine list. Today's to-do follows the same order.
+    var position: Int
 
     enum CodingKeys: String, CodingKey {
-        case id, title, category, points, recurrence, weekdays, active
+        case id, title, category, points, recurrence, weekdays, active, position
         case dueDate = "due_date"
         case dueTime = "due_time"
     }

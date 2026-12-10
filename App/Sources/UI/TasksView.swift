@@ -692,8 +692,9 @@ struct TaskEditor: View {
     }
 }
 
-/// The list of recurring chores. Either person can edit, pause or remove one;
-/// the keeper is told about what the caretaker changes.
+/// The list of recurring chores. Either person can edit, pause or remove one,
+/// and hold and drag one to move it within its need; today's to-do list follows
+/// that order. The keeper is told about what the caretaker changes.
 struct RoutineView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -701,27 +702,38 @@ struct RoutineView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: 10) {
-                    if model.chores.isEmpty {
-                        Text("No routine chores yet. Add one from the + button.")
-                            .foregroundStyle(Palette.inkSoft)
-                            .pixelPanel()
-                    }
-                    ForEach(model.choresByCategory, id: \.category) { group in
-                        CategoryHeader(
-                            category: group.category,
-                            detail: group.chores.count == 1 ? "1 chore" : "\(group.chores.count) chores")
-                        ForEach(group.chores) { row($0) }
-                    }
-                    if !model.isKeeper, !model.chores.isEmpty {
-                        Text("\(model.partnerName.capitalized) is told when you change or remove one.")
-                            .font(.pixel(13)).foregroundStyle(Palette.inkSoft)
-                    }
+            List {
+                if model.chores.isEmpty {
+                    Text("No routine chores yet. Add one from the + button.")
+                        .foregroundStyle(Palette.inkSoft)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .pixelPanel()
+                        .routineRow()
+                } else if model.chores.count > 1 {
+                    Text("Hold a chore and drag it to change the order. The to-do list follows it.")
+                        .font(.pixel(13)).foregroundStyle(Palette.inkSoft)
+                        .routineRow()
                 }
-                .padding(16)
-                .readableColumn()
+                ForEach(model.choresByCategory, id: \.category) { group in
+                    CategoryHeader(
+                        category: group.category,
+                        detail: group.chores.count == 1 ? "1 chore" : "\(group.chores.count) chores")
+                        .routineRow()
+                    ForEach(group.chores) { row($0).routineRow() }
+                        .onMove { source, destination in
+                            Haptic.tap()
+                            Task { await model.moveChores(in: group.category, from: source, to: destination) }
+                        }
+                }
+                if !model.isKeeper, !model.chores.isEmpty {
+                    Text("\(model.partnerName.capitalized) is told when you change or remove one.")
+                        .font(.pixel(13)).foregroundStyle(Palette.inkSoft)
+                        .routineRow()
+                }
             }
+            .listStyle(.plain)
+            .environment(\.defaultMinListRowHeight, 0)
+            .readableColumn()
             .farmPage()
             .navigationTitle("Routine")
             .navigationBarTitleDisplayMode(.inline)
@@ -757,5 +769,14 @@ struct RoutineView: View {
             .accessibilityLabel("Options for \(chore.title)")
         }
         .pixelPanel(fill: chore.active ? Palette.panel : Palette.empty, padding: 10)
+    }
+}
+
+extension View {
+    /// A row of the Routine list that looks like the rest of the farm: no list chrome.
+    fileprivate func routineRow() -> some View {
+        listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+            .listRowInsets(EdgeInsets(top: 5, leading: 16, bottom: 5, trailing: 16))
     }
 }

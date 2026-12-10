@@ -127,6 +127,8 @@ hat and jewellery stay. Either person can dress her.
 
 - **Surprise acts**: the caretaker logs something nice done unasked, and the
   keeper decides what it was worth.
+- **Your own order**: hold and drag a chore under Routine to move it, and the
+  to-do list follows.
 - **Photo proof**: attach a picture to a finished chore.
 - **Undo** for a slip of the thumb: a finished chore can be taken back the same
   day, and the hearts, the need, the streak and even an evolution go back with
