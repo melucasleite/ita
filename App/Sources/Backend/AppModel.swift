@@ -155,7 +155,7 @@ final class AppModel {
             async let farmRows: [FarmState] = db.from("farm_state").select().execute().value
             async let taskRows: [TaskItem] = db.from("tasks").select()
                 .gte("due_day", value: weekAgo).order("due_at").execute().value
-            async let choreRows: [Chore] = db.from("chores").select().order("created_at").execute().value
+            async let choreRows: [Chore] = db.from("chores").select().order("position").order("created_at").execute().value
             async let rewardRows: [Reward] = db.from("rewards").select()
                 .eq("active", value: true).order("cost").execute().value
             async let redemptionRows: [Redemption] = db.from("redemptions").select()
@@ -233,11 +233,16 @@ final class AppModel {
 
     var today: String { Day.today }
 
-    /// Today's chores, most urgent first. Missed chores from earlier days are
-    /// deliberately left out: they cost a little health, but nobody gets nagged.
+    /// Today's chores in the Routine order, with finished ones sinking to the bottom.
+    /// Missed chores from earlier days are deliberately left out: they cost a little
+    /// health, but nobody gets nagged.
     var todaysChores: [TaskItem] {
-        tasks.filter { $0.kind == .chore && $0.dueDay == today }
-            .sorted { ($0.isDone ? 1 : 0, $0.dueAt) < ($1.isDone ? 1 : 0, $1.dueAt) }
+        let order = Dictionary(uniqueKeysWithValues: chores.map { ($0.id, $0.position) })
+        func rank(_ task: TaskItem) -> (Int, Int, Date) {
+            (task.isDone ? 1 : 0, task.choreId.flatMap { order[$0] } ?? Int.max, task.dueAt)
+        }
+        return tasks.filter { $0.kind == .chore && $0.dueDay == today }
+            .sorted { rank($0) < rank($1) }
     }
 
     /// Today's chores under the need each one fills, in the order the farm shows its needs.
@@ -406,6 +411,26 @@ final class AppModel {
         await attempt {
             try await self.db.from("chores").update(chore).eq("id", value: chore.id).execute()
         }
+    }
+
+    /// Moves chores within one need's group in the Routine list, as dragged there.
+    /// The list moves at once; if saving fails it goes back to how it was.
+    func moveChores(in category: NeedKind, from source: IndexSet, to destination: Int) async {
+        let before = chores
+        var group = chores.filter { $0.category == category }
+        let picked = source.map { group[$0] }
+        for index in source.sorted(by: >) { group.remove(at: index) }
+        group.insert(contentsOf: picked, at: destination - source.filter { $0 < destination }.count)
+        // Every other group keeps its place; this one's chores swap among the slots they held.
+        var slots = group.makeIterator()
+        var moved = chores.map { $0.category == category ? slots.next()! : $0 }
+        for index in moved.indices { moved[index].position = index }
+        chores = moved
+        let ids = moved.map(\.id)
+        let saved = await attempt(refresh: false) {
+            try await self.db.rpc("reorder_chores", params: ["p_chores": ids]).execute()
+        }
+        if !saved { chores = before }
     }
 
     @discardableResult

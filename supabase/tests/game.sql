@@ -898,5 +898,51 @@ select pg_temp.ok(
   (select honored_at is not null from public.redemptions where id = :'breakfast_coupon'),
   'and the keeper can still honor it');
 
+
+-- Chore order --------------------------------------------------------------
+select pg_temp.login(:'mika');
+insert into public.chores (household_id, title, category) values
+  (:'hid', 'Order A', 'cozy'), (:'hid', 'Order B', 'cozy'), (:'hid', 'Order C', 'cozy');
+reset role;
+select pg_temp.ok(
+  (select array_agg(title order by position) from public.chores where title like 'Order %')
+    = array['Order A', 'Order B', 'Order C']
+  and (select position from public.chores where title = 'Order C')
+    = (select max(position) from public.chores where household_id = :'hid'),
+  'new chores go to the bottom of the list');
+select count(*) as tasks_before from public.tasks \gset
+select count(*) as events_before from public.events \gset
+select pg_temp.login(:'lucas');
+select public.reorder_chores(array(
+  select id from public.chores where household_id = :'hid' order by title = 'Order C' desc, position));
+reset role;
+select pg_temp.ok(
+  (select title from public.chores where household_id = :'hid' order by position limit 1) = 'Order C'
+  and (select array_agg(title order by position) from public.chores where title like 'Order %')
+    = array['Order C', 'Order A', 'Order B'],
+  'either person can move a chore to the top');
+select pg_temp.ok(
+  (select count(distinct position) = count(*) and min(position) = 0
+   from public.chores where household_id = :'hid'),
+  'positions stay distinct and start at zero');
+select pg_temp.ok(
+  (select count(*) from public.tasks) = :tasks_before
+  and (select count(*) from public.events) = :events_before,
+  'moving chores leaves tasks alone and tells nobody');
+select pg_temp.login(:'mika');
+select public.reorder_chores(array(select id from public.chores where title = 'Order B'));
+reset role;
+select pg_temp.ok(
+  (select array_agg(title order by position) from public.chores where title like 'Order %')
+    = array['Order B', 'Order C', 'Order A'],
+  'chores left out of a reorder keep their order after the ones in it');
+select pg_temp.login(:'other');
+select public.reorder_chores(array(select id from public.chores where title = 'Order A'));
+reset role;
+select pg_temp.ok(
+  (select array_agg(title order by position) from public.chores where title like 'Order %')
+    = array['Order B', 'Order C', 'Order A'],
+  'another household cannot reorder our chores');
+
 rollback;
 \echo ALL CHECKS PASSED
